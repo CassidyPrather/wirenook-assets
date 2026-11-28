@@ -35,6 +35,7 @@ namespace Wirenook.Assets.Editor
         public override string DisplayName => "Wirenook Assets";
 
         private const string ModularAvatar = "nadena.dev.modular-avatar";
+        private const string AvatarOptimizer = "com.anatawa12.avatar-optimizer";
 
         /// <summary>What was found on the avatar before anything moved it around.</summary>
         private sealed class Joining
@@ -75,6 +76,9 @@ namespace Wirenook.Assets.Editor
             beforeModularAvatar.Run("Aim constraints at the bones they move", context => WirenookRenderers.AimAtBones(context.AvatarRootObject));
 
             beforeModularAvatar.Run("Close hands round what they hold", context => HandPoses.Build(context.AvatarRootObject));
+
+            // Before the props that join the avatar's mesh are found: one drawn from the avatar's own texture joins its slot.
+            beforeModularAvatar.Run("Draw palette props from the avatar's own texture", context => PaletteProps.Apply(context.AvatarRootObject));
 
             // Features are found by walking down from their marker, so this
             // has to happen first: Modular Avatar later moves hand-held props
@@ -136,6 +140,12 @@ namespace Wirenook.Assets.Editor
                 foreach (var marker in context.AvatarRootObject.GetComponentsInChildren<IWirenookEditorOnly>(true))
                     UnityEngine.Object.DestroyImmediate((Component)marker);
             });
+
+            // After the optimiser has merged what it will: from here on no
+            // mesh is merged, so the figure's materials may be animated.
+            InPhase(BuildPhase.Optimizing).AfterPlugin(AvatarOptimizer).WithRequiredExtension(typeof(AnimatorServicesContext), sequence =>
+                sequence.Run("Hide the figure without switching it off", context =>
+                    WirenookRenderers.StayOn(context.AvatarRootObject, context.Extension<AnimatorServicesContext>())));
         }
 
         /// <summary>

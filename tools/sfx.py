@@ -33,7 +33,7 @@ SOURCES = pathlib.Path(__file__).resolve().parent / "recorded"
 # ceiling alone these would come out much quieter than the rest; they are
 # let up to HEADROOM dB over it first and a limiter then holds the peaks
 # down to it (see `limit`). They still never come out over LOUDNESS.
-RECORDED = {"dice", "plank", "thud", "rattle", "unlock"}
+RECORDED = {"dice", "plank", "thud", "rattle", "unlock", "crackle"}
 HEADROOM = 6.0
 
 # The loudness every sound is brought to, in dB relative to full scale: the
@@ -49,7 +49,7 @@ TRIM = {"megaphone": 2.0, "buzz": -10.0, "hum": -8.0}
 
 # Sounds that play round and round. They are written so that the end runs
 # into the start, and are not faded at the ends.
-LOOPS = {"buzz", "hum"}
+LOOPS = {"buzz", "hum", "crackle"}
 
 # No sample goes above this, in dB relative to full scale. VRChat runs avatar
 # audio through a compressor and advises files normalised to between -6 and
@@ -323,29 +323,21 @@ def boing():
 
 
 def crackle():
-    """A small fire: a low breath of flame with dry snaps over it, to loop while something burns."""
-    seconds = 2.0
-    samples = int(RATE * seconds)
-    # Noise has no period, so each layer's tail is folded over its head and the loop has no seam.
-    overlap = int(RATE * 0.2)
+    """A small wood fire, recorded, to loop while something burns.
 
-    def seamless(signal):
-        signal = signal.copy()
-        signal[:overlap] = signal[:overlap] * np.linspace(0, 1, overlap) + signal[-overlap:] * np.linspace(1, 0, overlap)
-        return signal[:samples]
-
-    breath = seamless(lowpass(noise(seconds + 0.2, 21), 420)) * (1 + 0.3 * tone(1.5, seconds) + 0.15 * tone(4.0, seconds))
-    # Snaps: a handful of very short bright clicks, none of them near the seam.
-    snaps = np.zeros(samples)
-    random = np.random.default_rng(22)
-    for start in random.uniform(0.1, seconds - 0.15, 14):
-        length = int(RATE * random.uniform(0.004, 0.018))
-        at = int(RATE * start)
-        burst = random.uniform(-1, 1, length) * np.linspace(1, 0, length) ** 2
-        snaps[at:at + length] += burst * random.uniform(0.35, 1.0)
-    snaps = snaps - lowpass(snaps, 1500)
-    mix = breath * 1.6 + snaps * 0.9
-    return mix / np.max(np.abs(mix)) * 0.5
+    Six seconds of a fireplace, long enough that the ear does not find the
+    pattern of the snaps. The half second after them is folded over the
+    first half second, the one fading in as the other fades out at equal
+    power (the two are unrelated noise, so their powers add), and the end
+    then runs into the start as the recording ran on.
+    """
+    seconds, overlap = 6.0, 0.5
+    take = recording("fire", 0.2, 0.2 + seconds + overlap, fade=0.0)
+    samples, fold = int(RATE * seconds), int(RATE * overlap)
+    turn = np.linspace(0, np.pi / 2, fold)
+    loop = take[:samples].copy()
+    loop[:fold] = take[:fold] * np.sin(turn) + take[samples : samples + fold] * np.cos(turn)
+    return loop
 
 
 def nom():

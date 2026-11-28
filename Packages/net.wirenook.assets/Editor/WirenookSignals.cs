@@ -48,9 +48,24 @@ namespace Wirenook.Assets.Editor
         public const string Hidden = "WN/Hidden";
 
         /// <summary>
-        /// Above a half on a client where the wearer is drawn as a spectre:
-        /// seen by people who are let behind the scenes, and by the wearer,
-        /// while everyone else sees nothing. Written like <see cref="Hidden"/>.
+        /// How this client draws the avatar's figure: 0 not at all, 1 as it
+        /// is, 2 as a spectre, 3 as an apparition (as it is, with the
+        /// spectre's light over it). The invisible switch's layer writes it
+        /// from its animations, on every client for itself, and the build
+        /// finds the clips that hide the figure by it
+        /// (<see cref="WirenookRenderers.StayOn"/>). A feature may read it.
+        /// </summary>
+        public const string Drawn = "WN/Drawn";
+
+        /// <summary>
+        /// How much of a spectre the wearer is on this client: 1 where they
+        /// are drawn as one (seen by people who are let behind the scenes,
+        /// and by the wearer, while everyone else sees nothing), a half
+        /// where they are drawn as an apparition (as they are, with the
+        /// spectre's light over them: for someone picked out to see or hear
+        /// what the rest of the room does not), 0 otherwise. Written like
+        /// <see cref="Hidden"/>; the invisible switch's layer draws what it
+        /// says.
         /// </summary>
         public const string Spectral = "WN/Spectral";
 

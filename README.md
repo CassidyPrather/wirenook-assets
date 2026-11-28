@@ -85,15 +85,32 @@ with nothing to atlas.
   It can also leave the whole avatar undrawn as it rests, for one that
   is hidden from most people (`restHidden`); `WirenookRenderers.DrawAtRest`
   undoes that on a built copy, for a picture.
-  A build with a stand-in is also given one renderer that nothing
-  switches off, the size of the figure, which draws nothing (`Awake`,
-  from `WirenookRenderers.KeepAwake`). VRChat does not run somebody
-  else's animator while none of the avatar's renderers is in view, and a
-  renderer that is switched off never is: without it, an animator that
-  had switched every renderer off would stop there and never switch them
-  on again. On PC it is a triangle too small to see, with one material
-  slot; on Android and iOS, where a slot is a rank, a mesh with no
-  triangle and no slot. The second has not been confirmed in a headset.
+  A stand-in can also name the material a spectre is drawn with on
+  Android and iOS (`spectre`).
+
+  **No renderer of the figure is ever switched off in a built avatar.**
+  VRChat does not run somebody else's animator while none of the
+  avatar's renderers is in view, and a renderer that is switched off
+  never is: an animator that switched every renderer off would stop there
+  and never switch them on again. So the clips that hide the figure say
+  so in `WN/Drawn` (0 not at all, 1 as it is, 2 a spectre, 3 an
+  apparition), and once the optimiser has merged what it will,
+  `WirenookRenderers.StayOn` turns their switching into materials, slot
+  by slot: `nothing` (VRChat's additive particle shader with a black
+  texture: no colour, no depth, no shadow, allowed on mobile), the
+  renderer's own, or on mobile the spectre's. Until then they switch the
+  renderers, so that the optimiser, which merges only meshes animated
+  alike and none whose materials are animated, sees them alike. An avatar
+  that rests undrawn rests switched on with `nothing` in every slot.
+- **`WirenookSwatches`** on an avatar's root names the avatar's own
+  material and where some palette swatches are painted on its texture.
+  A renderer marked **`WirenookPaletteDrawn`**, whose mesh is coloured by
+  the palette, is then moved onto those texels and that material at build
+  time (`PaletteProps`), so that joined to the avatar's mesh it shares its
+  slot instead of adding one. A prop that uses a swatch the avatar has not
+  painted keeps its own material, and the build says so. The affliction
+  tracker of net.wirenook.adventure-tools is drawn that way on the robot
+  of cass-avatar.
 - **`WirenookApart`** on a renderer says it is not part of the wearer's
   figure: something set down in the world, or shown to an audience of
   its own. The blunter stand-in leaves it alone, so an invisible wearer

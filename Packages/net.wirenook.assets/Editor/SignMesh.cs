@@ -29,6 +29,23 @@ namespace Wirenook.Assets.Editor
                 throw new KeyNotFoundException("The palette has no swatch named \"" + swatch + "\" (" + JsonPath + ").");
             return uv;
         }
+
+        /// <summary>The name of the swatch whose centre is nearest a place on the palette texture.</summary>
+        public static string Nearest(Vector2 uv)
+        {
+            Uv("ink");
+            var best = "";
+            var distance = float.MaxValue;
+            foreach (var entry in _uvs)
+            {
+                var away = (entry.Value - uv).sqrMagnitude;
+                if (away >= distance) continue;
+                distance = away;
+                best = entry.Key;
+            }
+
+            return best;
+        }
     }
 
     /// <summary>

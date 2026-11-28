@@ -52,5 +52,10 @@ namespace Wirenook.Assets
         [Tooltip("Leave every renderer disabled as the avatar rests, so that where its animations do not run " +
                  "(a viewer's safety settings, the first frame) nothing is drawn. For an avatar that is hidden from most people.")]
         public bool restHidden;
+
+        [Tooltip("What the figure is drawn with on Android and iOS in an animation that says it is drawn as a spectre " +
+                 "(WN/Drawn at 2): a material with one of VRChat's mobile shaders. The build puts it in every slot there, " +
+                 "after the optimiser has run. On PC the avatar's own shader draws a spectre and this is not used.")]
+        public Material spectre;
     }
 }

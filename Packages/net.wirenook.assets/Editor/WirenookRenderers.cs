@@ -112,9 +112,10 @@ namespace Wirenook.Assets.Editor
                 RestingHidden.Add(avatar.GetInstanceID());
             }
 
-            // Made after the list above was taken, so nothing below switches it off.
-            var awake = KeepAwake(avatar, renderers.Select(entry => entry.renderer).ToList());
-            if (awake != null) StandingApart[avatar.GetInstanceID()].Add(awake);
+            // For after the optimiser, by when the stand-ins are gone.
+            Spectres.Remove(avatar.GetInstanceID());
+            var spectre = standIns.Select(standIn => standIn.spectre).FirstOrDefault(material => material != null);
+            if (spectre != null) Spectres[avatar.GetInstanceID()] = spectre;
 
             foreach (var standIn in standIns)
             {
@@ -150,110 +151,157 @@ namespace Wirenook.Assets.Editor
             }
         }
 
-        /// <summary>The object of the renderer that is never switched off (<see cref="KeepAwake"/>).</summary>
-        public const string AwakeName = "Awake";
+        /// <summary>Where the material that draws nothing is kept.</summary>
+        public const string NothingMaterialPath = "Packages/net.wirenook.assets/Generated/nothing.mat";
 
-        /// <summary>Where the mesh of that renderer is kept.</summary>
-        public const string AwakeMeshPath = "Packages/net.wirenook.assets/Generated/awake.asset";
-
-        /// <summary>
-        /// The mesh of the renderer that is never switched off: one triangle
-        /// a ten-thousandth of its box across, which no pixel is big enough
-        /// to show, in bounds that are a unit box. What sees a renderer goes
-        /// by its bounds.
-        /// </summary>
-        public static Mesh AwakeMesh()
-        {
-            return AssetFolders.LoadOrCreate(AwakeMeshPath, () =>
-            {
-                var mesh = new Mesh { name = "awake" };
-                mesh.vertices = new[] { Vector3.zero, new Vector3(0.0001f, 0f, 0f), new Vector3(0f, 0.0001f, 0f) };
-                mesh.normals = new[] { Vector3.back, Vector3.back, Vector3.back };
-                mesh.uv = new[] { Vector2.zero, Vector2.zero, Vector2.zero };
-                mesh.triangles = new[] { 0, 2, 1 };
-                mesh.bounds = new Bounds(Vector3.zero, Vector3.one);
-                return mesh;
-            });
-        }
-
-        /// <summary>Where the mesh of that renderer is kept for Android and iOS builds.</summary>
-        public const string AwakeBareMeshPath = "Packages/net.wirenook.assets/Generated/awake-bare.asset";
+        /// <summary>Where its texture is kept: four texels of no colour at all.</summary>
+        public const string NothingTexturePath = "Packages/net.wirenook.assets/Generated/nothing.asset";
 
         /// <summary>
-        /// The same for Android and iOS: the three points and the unit box,
-        /// and no triangle at all, so that it has no part to give a material
-        /// to. VRChat counts a material slot for each part of a mesh.
+        /// The shader of that material. VRChat's additive particle shader
+        /// adds its texture to what is behind it, and the texture is black:
+        /// nothing changes on the screen, no depth is written and no shadow
+        /// cast. Android and iOS allow it.
         /// </summary>
-        public static Mesh AwakeBareMesh()
+        public const string NothingShader = "VRChat/Mobile/Particles/Additive";
+
+        /// <summary>
+        /// The material a renderer is given so as to draw nothing while it
+        /// stays switched on (see <see cref="StayOn"/>).
+        /// </summary>
+        public static Material Nothing()
         {
-            return AssetFolders.LoadOrCreate(AwakeBareMeshPath, () =>
+            var shader = Shader.Find(NothingShader);
+            if (shader == null) throw new InvalidOperationException("The VRChat SDK's shader " + NothingShader + " is missing.");
+
+            var texture = AssetFolders.LoadOrCreate(NothingTexturePath, () =>
             {
-                var mesh = new Mesh { name = "awake-bare" };
-                mesh.vertices = new[] { Vector3.zero, new Vector3(0.0001f, 0f, 0f), new Vector3(0f, 0.0001f, 0f) };
-                mesh.subMeshCount = 0;
-                mesh.bounds = new Bounds(Vector3.zero, Vector3.one);
-                return mesh;
+                var made = new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = "nothing" };
+                made.SetPixels(new[] { Color.clear, Color.clear, Color.clear, Color.clear });
+                made.Apply(false, false);
+                return made;
             });
+            var material = AssetFolders.LoadOrCreate(NothingMaterialPath, () => new Material(shader) { name = "nothing" });
+            if (material.shader != shader || material.mainTexture != texture)
+            {
+                material.shader = shader;
+                material.mainTexture = texture;
+                EditorUtility.SetDirty(material);
+            }
+
+            return material;
         }
 
         /// <summary>
-        /// Gives the avatar one renderer that nothing switches off and that
-        /// draws nothing, filling the space the figure takes up.
+        /// After the optimiser: makes whatever hides the wearer's figure do
+        /// it without switching a renderer off.
         ///
         /// VRChat does not run the animator of somebody else's avatar while
         /// none of its renderers is in view, and a renderer that is switched
         /// off is never in view. An animator that switches off every
         /// renderer it has therefore stops, and cannot switch them on
-        /// again: the avatar stays undrawn on that client, whatever its
-        /// wearer does. With this the animator runs whenever the place
-        /// where the figure stands is in view.
+        /// again: the avatar stays undrawn on that client whatever its
+        /// wearer does. So nothing of the figure is switched off, ever. A
+        /// renderer that is not to be drawn keeps its place and its bounds
+        /// and is given, in every slot, a material that draws nothing
+        /// (<see cref="Nothing"/>).
+        ///
+        /// The clips that hide are the ones that write
+        /// <see cref="WirenookSignals.Drawn"/>, and its value there says how
+        /// the figure is drawn in that clip: 0 not at all, 1 as it is, 2 as
+        /// a spectre, 3 as an apparition. Up to here they switch the
+        /// stand-in's renderers on and off (<see cref="Spread"/>), so that
+        /// the optimiser, which merges only meshes that are animated alike
+        /// and will not merge any whose materials are animated, has merged
+        /// what it would. Here each such switch becomes materials, slot by
+        /// slot: nothing, or the renderer's own. On Android and iOS a
+        /// spectre is a material too, the one a stand-in named
+        /// (<see cref="WirenookAvatarRenderers.spectre"/>); on PC the
+        /// avatar's own shader draws spectres and apparitions, by a
+        /// property those clips animate.
+        ///
+        /// An avatar that rests undrawn (<see cref="WirenookAvatarRenderers.restHidden"/>)
+        /// rests switched on, with nothing in every slot.
         /// </summary>
-        private static Renderer KeepAwake(GameObject avatar, IReadOnlyList<Renderer> figure)
+        public static void StayOn(GameObject avatar, AnimatorServicesContext animators)
         {
-            var material = figure.SelectMany(renderer => renderer.sharedMaterials).FirstOrDefault(candidate => candidate != null);
-            if (material == null) return null;
+            bool Raises(VirtualClip clip, string parameter) => clip.GetFloatCurve("", typeof(Animator), parameter) != null;
 
-            var seen = false;
-            var space = new Bounds();
-            foreach (var renderer in figure)
+            var hides = animators.AnimationIndex.GetClipsForObjectPath("")
+                .Where(clip => Raises(clip, WirenookSignals.Drawn))
+                .Distinct()
+                .ToList();
+            var restsHidden = RestingHidden.Contains(avatar.GetInstanceID());
+            RestMaterials.Remove(avatar.GetInstanceID());
+            if (hides.Count == 0) return;
+
+            bool Switches(EditorCurveBinding binding, string path) =>
+                binding.path == path &&
+                (binding.propertyName == "m_Enabled" && typeof(Renderer).IsAssignableFrom(binding.type) ||
+                 binding.propertyName == "m_IsActive" && binding.type == typeof(GameObject));
+            bool Slotted(EditorCurveBinding binding, string path) =>
+                binding.path == path && typeof(Renderer).IsAssignableFrom(binding.type) &&
+                binding.propertyName.StartsWith("m_Materials.Array.data[", StringComparison.Ordinal);
+
+            var nothing = Nothing();
+            Material spectre = null;
+            if (WirenookPlatform.IsMobile && Spectres.TryGetValue(avatar.GetInstanceID(), out spectre) &&
+                !spectre.shader.name.StartsWith("VRChat/Mobile/", StringComparison.Ordinal))
+                throw new InvalidOperationException("The spectre's material " + spectre.name + " (" + spectre.shader.name + ") is one Android and iOS builds may not use.");
+            var rest = new List<(Renderer renderer, Material[] materials)>();
+            foreach (var renderer in avatar.GetComponentsInChildren<Renderer>(true))
             {
-                var bounds = renderer.bounds;
-                if (bounds.size == Vector3.zero) continue;
-                if (seen) space.Encapsulate(bounds);
-                else space = bounds;
-                seen = true;
+                var path = animators.ObjectPathRemapper.GetVirtualPathForObject(renderer.gameObject);
+                if (!hides.Any(clip => clip.GetFloatCurveBindings().Any(binding => Switches(binding, path)))) continue;
+
+                var own = renderer.sharedMaterials;
+                var byObject = hides.Any(clip => clip.GetFloatCurveBindings().Any(binding => Switches(binding, path) && binding.type == typeof(GameObject)));
+
+                foreach (var clip in hides)
+                {
+                    var drawn = Mathf.RoundToInt(clip.GetFloatCurve("", typeof(Animator), WirenookSignals.Drawn).Evaluate(0f));
+                    var seconds = 0f;
+                    foreach (var binding in clip.GetFloatCurveBindings().Where(binding => Switches(binding, path)).ToList())
+                    {
+                        var curve = clip.GetFloatCurve(binding);
+                        if (curve != null && curve.length > 0) seconds = Mathf.Max(seconds, curve[curve.length - 1].time);
+                        clip.SetFloatCurve(binding, null);
+                    }
+
+                    // One layer alone says what a slot holds: a swap these clips already made gives way.
+                    foreach (var binding in clip.GetObjectCurveBindings().Where(binding => Slotted(binding, path)).ToList())
+                        clip.SetObjectCurve(binding, null);
+
+                    for (var slot = 0; slot < own.Length; slot++)
+                    {
+                        if (own[slot] == null) continue;
+                        var material = drawn == 0 ? nothing : drawn == 2 && spectre != null ? spectre : own[slot];
+                        clip.SetObjectCurve(path, renderer.GetType(), Slot(slot), new[]
+                        {
+                            new ObjectReferenceKeyframe { time = 0f, value = material },
+                            new ObjectReferenceKeyframe { time = Mathf.Max(seconds, 1f / 60f), value = material },
+                        });
+                    }
+                }
+
+                // An avatar that rests undrawn was left switched off for the
+                // optimiser to see (Spread); it rests switched on, with nothing
+                // to draw. What a feature keeps switched off for reasons of its
+                // own stays so.
+                if (!restsHidden) continue;
+                renderer.enabled = true;
+                if (byObject && !renderer.gameObject.activeSelf) renderer.gameObject.SetActive(true);
+                rest.Add((renderer, own));
+                renderer.sharedMaterials = own.Select(material => material == null ? null : nothing).ToArray();
             }
 
-            if (!seen) space = new Bounds(avatar.transform.position + Vector3.up, new Vector3(1f, 2f, 1f));
-
-            var existing = avatar.transform.Find(AwakeName);
-            var holder = existing != null ? existing.gameObject : new GameObject(AwakeName);
-            holder.layer = avatar.layer;
-            holder.transform.SetParent(avatar.transform, false);
-            holder.transform.localRotation = Quaternion.identity;
-            holder.transform.localPosition = avatar.transform.InverseTransformPoint(space.center);
-            var scale = avatar.transform.lossyScale;
-            holder.transform.localScale = new Vector3(
-                space.size.x / Mathf.Max(Mathf.Abs(scale.x), 0.0001f),
-                space.size.y / Mathf.Max(Mathf.Abs(scale.y), 0.0001f),
-                space.size.z / Mathf.Max(Mathf.Abs(scale.z), 0.0001f));
-
-            var filter = holder.GetComponent<MeshFilter>();
-            if (filter == null) filter = holder.AddComponent<MeshFilter>();
-            filter.sharedMesh = WirenookPlatform.IsMobile ? AwakeBareMesh() : AwakeMesh();
-            var drawn = holder.GetComponent<MeshRenderer>();
-            if (drawn == null) drawn = holder.AddComponent<MeshRenderer>();
-            // A material slot is what Android and iOS builds have least of: one more takes most
-            // of them down a rank. There the renderer has no slot at all; it is still a
-            // renderer with bounds, which is what being in view goes by.
-            drawn.sharedMaterials = WirenookPlatform.IsMobile ? new Material[0] : new[] { material };
-            drawn.enabled = true;
-            drawn.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            drawn.receiveShadows = false;
-            drawn.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
-            drawn.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
-            return drawn;
+            if (restsHidden) RestMaterials[avatar.GetInstanceID()] = rest;
         }
+
+        private static readonly Dictionary<int, Material> Spectres = new Dictionary<int, Material>();
+
+        private static readonly Dictionary<int, List<(Renderer renderer, Material[] materials)>> RestMaterials =
+            new Dictionary<int, List<(Renderer renderer, Material[] materials)>>();
 
         private static readonly HashSet<int> RestingHidden = new HashSet<int>();
         private static readonly Dictionary<int, List<Renderer>> StandingApart = new Dictionary<int, List<Renderer>>();
@@ -286,6 +334,13 @@ namespace Wirenook.Assets.Editor
         public static bool DrawAtRest(GameObject avatar)
         {
             if (!RestingHidden.Remove(avatar.GetInstanceID())) return false;
+            if (RestMaterials.TryGetValue(avatar.GetInstanceID(), out var rest))
+            {
+                foreach (var (renderer, materials) in rest)
+                    if (renderer != null) renderer.sharedMaterials = materials;
+                RestMaterials.Remove(avatar.GetInstanceID());
+            }
+
             foreach (var renderer in avatar.GetComponentsInChildren<Renderer>(true))
             {
                 renderer.enabled = true;
