@@ -25,7 +25,7 @@ with nothing to atlas.
 | `Textures/` | `wirenook-palette.png`: the site's colours as a grid of solid swatches, with `wirenook-palette-emission.png` marking the row that glows and `wirenook-palette.json` mapping swatch names to UVs. Source: `wirenook-palette.toml`. |
 | `Materials/` | `wirenook` (opaque lilToon, palette-coloured, glow row emissive) and `wirenook-glow` (additive and unlit, for beams and halos). |
 | `Icons/` | 74 menu icons, 256 px, each an SVG with its PNG export. See `Icons/README.md`. |
-| `Sounds/` | Twenty-six short effects (`pop-in`, `pop-out`, `click`, `chime`, `portal`, `megaphone`, `ping`, `bonk`, `poof`, `collect`, `unplug`, `plug`, `sizzle`, `frost`, `splash`, `whoosh`, `boing`, `nom`, `dice`, `pause`, `resume`, `rattle`, `unlock`, `thud`, `plank`, `seal`), all at one loudness, and three written to loop: `buzz`, a quiet hum, `crackle`, a small fire, and `hum`, a low drone two seconds long. |
+| `Sounds/` | Twenty-six short effects (`pop-in`, `pop-out`, `click`, `chime`, `portal`, `megaphone`, `ping`, `bonk`, `poof`, `collect`, `unplug`, `plug`, `sizzle`, `frost`, `splash`, `whoosh`, `boing`, `nom`, `dice`, `pause`, `resume`, `rattle`, `unlock`, `thud`, `plank`, `seal`), all at one loudness, and three written to loop: `buzz`, a quiet computer whine, `crackle`, a small fire, and `hum`, a low drone four seconds long. Every one is cut from CC0 recordings. |
 | `Shaders/Toon/` | `Wirenook/lilToon`: lilToon with three additions, as a lilToon custom shader. See [The shader](#the-shader). |
 | `Prefabs/` | `Wirenook Signature`: the dial for the colour its wearer chooses. See [The signature colour](#the-signature-colour). |
 | `Runtime/` | `WirenookFeature`, which marks and describes an optional avatar feature for upload tooling; `WirenookHandGrip`, which marks where a hand-held prop sits in a hand, when it is held and how the fingers close on it; and `WirenookHandClaim`, by which a feature says it uses a hand's gestures as buttons while one of its parameters is on, so that an avatar can keep its face still for that hand. All are editor-only and stripped from uploads. |
@@ -326,39 +326,43 @@ then `Tools > Wirenook > Assets > Rebuild Materials` in Unity, and
 controller. The tools
 need Python 3.11+, Pillow and numpy; `icons.py` needs Inkscape on the PATH.
 
-Most of the sounds are synthesised from sine partials and filtered noise
-by `tools/sfx.py`. Five that a synthesiser does badly are cut from CC0
-recordings instead, by the same tool: `dice` (dice shaken and thrown),
-`plank` (a plank struck), `thud` (a pick on rock), `rattle` (two metal
-clicks) and `unlock` (a latch, then a hinge). The recordings are in
-`tools/recorded/`, decoded to WAV and otherwise as published;
-[CREDITS.md](CREDITS.md) says where each came from. To take another sound
-from a recording, put the file there, write its function with `recording`
-and `lay`, add its name to `RECORDED`, and credit it. Only CC0 goes in.
+Every sound is cut by `tools/sfx.py` from CC0 recordings: Kenney's sound
+packs for most, and OpenGameArt for the ones Kenney has nothing like (the
+fire in `crackle` and `sizzle`, the rush of air in `whoosh` and `poof`,
+the water in `splash`, the ice in `frost`). None is synthesised any more.
+The tool trims the silence around a recording, lays two over one another
+where a cue is made of two (`poof`, `frost`, `nom`, `seal`, `sizzle`,
+`dice`, `unlock`), takes the hiss off the air in `poof` and folds the end
+of a stretch over its start for the loops. The recordings are in
+`tools/recorded/`, decoded to mono 44.1 kHz WAV (mixed down and resampled
+where they were stereo or 48 kHz) and otherwise as published;
+[CREDITS.md](CREDITS.md) says where each came from. To change a sound,
+put the recording there, write its function with `recording`, `lay`,
+`swell`, `soften` or `loop`, and credit it. Only CC0 goes in.
 
 ### How loud the sounds are
 
 `tools/sfx.py` writes every sound at the same loudness, so that features
-can play them all at one volume and none drowns another. (`buzz` is the
-exception: it is a bed to sit under other things, 10 dB down, and is
-written without faded ends so that it loops.) The measure is the
+can play them all at one volume and none drowns another. (`buzz` and `hum` are
+the exceptions: they are beds to sit under other things, 10 and 8 dB
+down, and are written without faded ends so that they loop.) The measure is the
 level of a sound's loudest 200 ms after K-weighting (the filter of ITU-R
 BS.1770, which follows the ear better than plain RMS), and each sound is
 brought to -17 dB relative to full scale on it. The megaphone is 2 dB over
 the rest, because being heard is its job. No sample goes above -6 dB:
 VRChat runs avatar audio through a compressor and
 [advises](https://creators.vrchat.com/worlds/components/vrc_spatialaudiosource/)
-files normalised to between -6 and -12 dB. The click is too short to reach
-the shared loudness under that ceiling and is about 3 dB quieter. The tool
-prints the loudness and peak of each file it writes.
+files normalised to between -6 and -12 dB. The tool prints the loudness
+and peak of each file it writes.
 
-A recorded sound's peaks stand much higher over its body than a
-synthesised one's, so the same ceiling would leave it far quieter than
-the rest. The five recorded sounds are let 6 dB over the ceiling and a
-limiter then turns the wave down around each peak (over 2 ms before it
-and 30 ms after), which is not clipping. They still come out 2 to 7 dB
-under the shared loudness on the measure above, and none is louder than
-the synthesised sound it took the place of.
+A recorded sound's peaks stand much higher over its body than a smooth
+tone's, so that ceiling alone would leave many far quieter than the rest.
+Every sound is let 6 dB over the ceiling and a limiter then turns the
+wave down around each peak (over 2 ms before it and 30 ms after), which
+is not clipping. The tonal cues (the blips, chimes, jingles and whines)
+reach the shared loudness; the sharp ones still come out under it: `click`
+by about 10 dB, `rattle` by 7, and `nom`, `frost`, `dice`, `unlock` and
+the impacts (`bonk`, `thud`, `plank`, `sizzle`) by 1 to 6.
 
 `WirenookSounds` then plays them at full volume through a VRC Spatial Audio
 Source with 6 dB of gain, heard out to 12 m. VRChat allows an avatar 10 dB

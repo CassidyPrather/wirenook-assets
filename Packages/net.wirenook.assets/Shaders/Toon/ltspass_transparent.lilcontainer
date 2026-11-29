@@ -1,0 +1,20 @@
+Shader "Hidden/*LIL_SHADER_NAME*/ltspass_transparent"
+{
+    Properties
+    {
+        lilProperties "Default"
+        lilProperties "DefaultTransparent"
+        lilProperties "lilCustomShaderProperties.lilblock"
+    }
+
+    HLSLINCLUDE
+        #define LIL_RENDER 2
+        #include "Packages/net.wirenook.assets/Shaders/Toon/custom.hlsl"
+    ENDHLSL
+
+    lilSubShaderInsert "lilCustomShaderInsert.lilblock"
+    lilSubShaderBRP "Default"
+    lilSubShaderLWRP "Default"
+    lilSubShaderURP "Default"
+    lilSubShaderHDRP "Default"
+}

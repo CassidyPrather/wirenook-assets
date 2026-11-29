@@ -4,11 +4,11 @@
     tools/sfx.py                    # writes Packages/net.wirenook.assets/Sounds/*.wav
     tools/sfx.py --out DIR [name...]  # writes there instead, all of them or the ones named
 
-Most sounds are built from sine partials and filtered noise here. A few
-that a synthesiser does badly (dice, wood, stone, a lock) are cut from
-CC0 recordings kept in tools/recorded/, each credited in CREDITS.md; see
-RECORDED. Mono, 44.1 kHz, 16-bit, each about a second or less: these play
-from an avatar, where short is polite.
+Every sound is cut from CC0 recordings kept in tools/recorded/, each
+credited in CREDITS.md: trimmed, laid over one another where a cue is made
+of two, and looped where it plays round and round. Nothing is synthesised.
+Mono, 44.1 kHz, 16-bit, each about a second or less apart from the loops:
+these play from an avatar, where short is polite.
 
 Every sound is written at the same loudness (see LOUDNESS), so features can
 all play them at one volume and none drowns another. How loud they are in
@@ -23,17 +23,17 @@ import numpy as np
 RATE = 44100
 OUT = pathlib.Path(__file__).resolve().parents[1] / "Packages" / "net.wirenook.assets" / "Sounds"
 
-# Recordings the sounds in RECORDED are cut from: mono, 44.1 kHz, 16-bit, as
-# their authors published them apart from the decoding. CC0, every one;
+# The recordings the sounds are cut from: mono, 44.1 kHz, 16-bit, as their
+# authors published them apart from the decoding (and, for the 48 kHz and
+# stereo ones, the resampling and the mix to mono). CC0, every one;
 # CREDITS.md says where each came from.
 SOURCES = pathlib.Path(__file__).resolve().parent / "recorded"
 
-# Sounds cut from recordings, not synthesised. A recording's peaks stand
-# far higher over its body than a synthesised sound's, so under the PEAK
-# ceiling alone these would come out much quieter than the rest; they are
-# let up to HEADROOM dB over it first and a limiter then holds the peaks
-# down to it (see `limit`). They still never come out over LOUDNESS.
-RECORDED = {"dice", "plank", "thud", "rattle", "unlock", "crackle"}
+# A recording's peaks stand far higher over its body than a smooth
+# synthesised tone's, so under the PEAK ceiling alone most would come out
+# much quieter than LOUDNESS. They are let up to HEADROOM dB over it first
+# and a limiter then holds the peaks down to it (see `limit`). They still
+# never come out over LOUDNESS.
 HEADROOM = 6.0
 
 # The loudness every sound is brought to, in dB relative to full scale: the
@@ -57,14 +57,27 @@ LOOPS = {"buzz", "hum", "crackle"}
 # under this ceiling (the click) is left quieter instead.
 PEAK = -6.0
 
+# Below this fraction of a recording's peak counts as the silence around it.
+QUIET = 0.01
 
-def recording(name, start=0.0, end=None, fade=0.03):
-    """A stretch of one of the recordings in tools/recorded/, in seconds from its start, faded out at its end."""
+
+def recording(name, start=0.0, end=None, fade=0.03, trim=True):
+    """A stretch of one of the recordings in tools/recorded/, in seconds from its start, faded out at its end.
+
+    With `trim`, the silence before the sound starts and after it dies
+    away is left out (the interface recordings carry a tenth of a second
+    or so of it, which would make a cue late).
+    """
     with wave.open(str(SOURCES / f"{name}.wav"), "rb") as source:
         if (source.getnchannels(), source.getsampwidth(), source.getframerate()) != (1, 2, RATE):
             raise ValueError(f"{name}.wav is not mono 16-bit at {RATE} Hz")
         data = np.frombuffer(source.readframes(source.getnframes()), dtype="<i2") / 32768.0
     cut = data[int(RATE * start) : None if end is None else int(RATE * end)].copy()
+    if trim:
+        loud = np.flatnonzero(np.abs(cut) > QUIET * np.max(np.abs(cut)))
+        # A few milliseconds are kept before the first sound so its attack is whole.
+        first = max(0, loud[0] - int(RATE * 0.004))
+        cut = cut[first : loud[-1] + 1]
     tail = min(len(cut), int(RATE * fade))
     cut[len(cut) - tail :] *= np.linspace(1, 0, tail) ** 2
     return cut
@@ -80,34 +93,18 @@ def lay(seconds, *parts):
     return mix
 
 
-def tone(frequency, seconds, phase=0.0):
-    """A sine whose frequency may be a constant or an array (one value per sample)."""
-    samples = int(RATE * seconds)
-    frequencies = np.broadcast_to(np.asarray(frequency, dtype=float), (samples,))
-    return np.sin(2 * np.pi * np.cumsum(frequencies) / RATE + phase)
-
-
-def envelope(seconds, attack, release, curve=2.0):
-    """Linear attack, then a power-curve decay to silence over `release`."""
-    samples = int(RATE * seconds)
+def swell(signal, attack, curve=2.0):
+    """A stretch of a steady recording given a beginning and an end: up over `attack` seconds, then dying away."""
+    samples = len(signal)
     time = np.arange(samples) / RATE
+    seconds = samples / RATE
     rise = np.clip(time / max(attack, 1e-6), 0, 1)
-    fall = np.clip((seconds - time) / max(release, 1e-6), 0, 1) ** curve
-    return rise * fall
+    fall = np.clip((seconds - time) / max(seconds - attack, 1e-6), 0, 1) ** curve
+    return signal * rise * fall
 
 
-def sweep(start, end, seconds):
-    """Exponential glide: equal musical distance per unit time."""
-    samples = int(RATE * seconds)
-    return start * (end / start) ** (np.arange(samples) / samples)
-
-
-def noise(seconds, seed):
-    return np.random.default_rng(seed).uniform(-1, 1, int(RATE * seconds))
-
-
-def lowpass(signal, cutoff):
-    """One-pole low-pass; enough to take the hiss off noise."""
+def soften(signal, cutoff):
+    """A recording with its hiss taken off: a one-pole low-pass at `cutoff` Hz."""
     alpha = 1 - np.exp(-2 * np.pi * cutoff / RATE)
     out = np.empty_like(signal)
     value = 0.0
@@ -117,318 +114,180 @@ def lowpass(signal, cutoff):
     return out
 
 
+def loop(name, start, seconds, overlap):
+    """`seconds` of a steady recording from `start`, made to run round: the stretch after the end is folded over the beginning.
+
+    The one fades in as the other fades out at equal power (the two are
+    stretches of the recording far enough apart to be unrelated, so their
+    powers add), and the end then runs into the start as the recording ran on.
+    """
+    take = recording(name, start, start + seconds + overlap, fade=0.0, trim=False)
+    samples, fold = int(RATE * seconds), int(RATE * overlap)
+    turn = np.linspace(0, np.pi / 2, fold)
+    out = take[:samples].copy()
+    out[:fold] = take[:fold] * np.sin(turn) + take[samples : samples + fold] * np.cos(turn)
+    return out
+
+
 def pop_in():
     """A rising blip: something has appeared."""
-    seconds = 0.16
-    return tone(sweep(420, 980, seconds), seconds) * envelope(seconds, 0.004, 0.15) * 0.8
+    return recording("highUp", fade=0.06)
 
 
 def pop_out():
     """The same blip falling: something has gone."""
-    seconds = 0.14
-    return tone(sweep(880, 330, seconds), seconds) * envelope(seconds, 0.004, 0.13) * 0.7
+    return recording("highDown", fade=0.06)
 
 
 def click():
-    """A soft switch click for torches and pointers."""
-    seconds = 0.05
-    body = tone(1800, seconds) * envelope(seconds, 0.0005, 0.045, 3)
-    tick = lowpass(noise(seconds, 1), 6000) * envelope(seconds, 0.0005, 0.02, 3)
-    return (body * 0.5 + tick * 0.8) * 0.8
+    """A soft switch click for torches and pointers: a recorded switch."""
+    return recording("switch2", 0.0, 0.16, fade=0.04)
 
 
 def chime():
-    """Two bell notes a fifth apart: a notice has gone up."""
-    seconds = 0.9
-
-    def bell(frequency, delay):
-        length = seconds - delay
-        partials = sum(
-            tone(frequency * ratio, length) * level
-            for ratio, level in ((1, 1.0), (2.0, 0.35), (3.01, 0.18), (4.2, 0.08))
-        )
-        voiced = partials * envelope(length, 0.003, length, 3)
-        return np.concatenate([np.zeros(int(RATE * delay)), voiced])[: int(RATE * seconds)]
-
-    mix = bell(880, 0.0) + bell(1318.5, 0.12)
-    return mix / np.max(np.abs(mix)) * 0.7
+    """Two steel-drum notes rising: a notice has gone up."""
+    return recording("jingles_STEEL09", fade=0.12)
 
 
 def portal():
     """A swelling shimmer with a falling tail: a doorway opening."""
-    seconds = 0.9
-    glide = sweep(180, 720, seconds)
-    shimmer = tone(glide, seconds) + 0.5 * tone(glide * 1.5, seconds) + 0.3 * tone(glide * 2.01, seconds)
-    wobble = 1 + 0.35 * tone(9, seconds)
-    air = lowpass(noise(seconds, 2), 2500) * 0.5
-    mix = (shimmer * wobble * 0.5 + air) * envelope(seconds, 0.25, 0.5)
-    return mix / np.max(np.abs(mix)) * 0.7
+    return recording("forceField_002", fade=0.15)
 
 
 def megaphone():
-    """Two-tone attention bleep with a touch of horn buzz."""
-    seconds = 0.42
-    half = seconds / 2
-    notes = np.concatenate([tone(660, half), tone(880, half)])
-    # A clipped sine is rich in odd harmonics: the nasal horn sound.
-    buzz = np.clip(notes * 2.2, -1, 1)
-    gate = np.concatenate([envelope(half, 0.005, 0.05), envelope(half, 0.005, 0.12)])
-    return buzz * gate * 0.55
+    """A rising run of three bleeps: attention."""
+    return recording("threeTone2", fade=0.08)
 
 
 def ping():
-    """Two quick rising notes with a glassy ring: look over here."""
-    seconds = 0.55
-
-    def note(frequency, delay, length):
-        partials = tone(frequency, length) + 0.3 * tone(frequency * 2.0, length) + 0.12 * tone(frequency * 3.0, length)
-        voiced = partials * envelope(length, 0.002, length, 2.5)
-        return np.concatenate([np.zeros(int(RATE * delay)), voiced, np.zeros(int(RATE * seconds))])[: int(RATE * seconds)]
-
-    mix = note(1174.7, 0.0, 0.12) + note(1760.0, 0.09, 0.46)
-    return mix / np.max(np.abs(mix)) * 0.7
+    """A glassy ring: look over here."""
+    return recording("glass_001", fade=0.06)
 
 
 def bonk():
-    """A toy mallet landing: a hollow thump with a squeak on top."""
-    seconds = 0.3
-    thump = tone(sweep(310, 85, seconds), seconds) * envelope(seconds, 0.002, 0.22, 3)
-    knock = lowpass(noise(seconds, 3), 1800) * envelope(seconds, 0.001, 0.05, 3)
-    rise, fall = 0.06, seconds - 0.06
-    squeak = tone(np.concatenate([sweep(950, 1650, rise), sweep(1650, 820, fall)]), seconds)
-    squeak = squeak * envelope(seconds, 0.004, 0.2, 2)
-    mix = thump + knock * 0.7 + squeak * 0.45
-    return mix / np.max(np.abs(mix)) * 0.8
+    """A mallet landing: a recorded punch, soft and hollow."""
+    return recording("impactPunch_medium_001", fade=0.08)
 
 
 def poof():
-    """A soft burst of air that trails off: something has vanished in smoke."""
-    seconds = 0.55
-    air = lowpass(noise(seconds, 4), 1400) * envelope(seconds, 0.012, 0.5, 2.5)
-    hiss = (noise(seconds, 5) - lowpass(noise(seconds, 5), 3000)) * envelope(seconds, 0.004, 0.2, 3) * 0.25
-    body = tone(sweep(160, 70, seconds), seconds) * envelope(seconds, 0.006, 0.3, 3) * 0.6
-    mix = air + hiss + body
-    return mix / np.max(np.abs(mix)) * 0.75
+    """A soft burst of air over a low whump that trails off: something has vanished in smoke."""
+    # A recorded rush of air, its hiss taken off so it puffs rather than sprays.
+    puff = soften(recording("sfx100v2_air_02", 0.0, 0.6, fade=0.3), 2500)
+    whump = recording("lowFrequency_explosion_001", 0.0, 0.6, fade=0.3)
+    return lay(0.6, (puff, 0.0, 1.0), (whump, 0.0, 0.5))
 
 
 def collect():
-    """Three quick notes up a chord: something has been picked up."""
-    seconds = 0.5
-
-    def note(frequency, delay):
-        length = seconds - delay
-        partials = tone(frequency, length) + 0.25 * tone(frequency * 2.0, length) + 0.1 * tone(frequency * 3.01, length)
-        voiced = partials * envelope(length, 0.002, min(length, 0.3), 2.5)
-        return np.concatenate([np.zeros(int(RATE * delay)), voiced])[: int(RATE * seconds)]
-
-    mix = note(1046.5, 0.0) + note(1318.5, 0.07) + note(1568.0, 0.14)
-    return mix / np.max(np.abs(mix)) * 0.7
-
-
-def _device_note(frequency, delay, seconds):
-    """One note of the two-note device cues: a soft mallet with a little thump under it."""
-    length = seconds - delay
-    partials = tone(frequency, length) + 0.3 * tone(frequency * 2.0, length) + 0.08 * tone(frequency * 4.0, length)
-    voiced = partials * envelope(length, 0.004, min(length, 0.22), 2.2)
-    thump = tone(sweep(frequency * 0.5, frequency * 0.25, 0.05), 0.05) * envelope(0.05, 0.002, 0.045, 2) * 0.35
-    voiced[: len(thump)] += thump
-    return np.concatenate([np.zeros(int(RATE * delay)), voiced])[: int(RATE * seconds)]
+    """A quick run up a chord: something has been picked up."""
+    return recording("confirmation_004", fade=0.08)
 
 
 def unplug():
-    """Two notes stepping down: something that was connected has gone."""
-    seconds = 0.42
-    mix = _device_note(783.99, 0.0, seconds) + _device_note(523.25, 0.13, seconds)
-    return mix / np.max(np.abs(mix)) * 0.7
+    """A falling electric whine: something that was connected has powered down."""
+    return recording("phaserDown3", fade=0.08)
 
 
 def plug():
-    """The same two notes stepping up: it is back."""
-    seconds = 0.42
-    mix = _device_note(523.25, 0.0, seconds) + _device_note(783.99, 0.13, seconds)
-    return mix / np.max(np.abs(mix)) * 0.7
+    """The whine rising: it is powered up again."""
+    return recording("phaserUp3", fade=0.08)
 
 
 def buzz():
-    """A low mains hum with a rasp in it, to loop under something that has stopped working."""
-    seconds = 1.0
-    # Whole numbers of cycles in the second, so the loop has no seam.
-    hum = sum(tone(55.0 * harmonic, seconds) * level
-              for harmonic, level in ((1, 1.0), (2, 0.55), (3, 0.4), (4, 0.18), (5, 0.22), (7, 0.1)))
-    flutter = 1 + 0.18 * tone(3.0, seconds) + 0.08 * tone(11.0, seconds)
-    # The rasp is noise, which has no period: its tail is folded over its head instead.
-    overlap = int(RATE * 0.12)
-    rasp = lowpass(noise(seconds + 0.12, 6), 900) * 2.0
-    rasp[:overlap] = rasp[:overlap] * np.linspace(0, 1, overlap) + rasp[-overlap:] * np.linspace(1, 0, overlap)
-    rasp = rasp[: int(RATE * seconds)] * (0.5 + 0.5 * np.clip(tone(110.0, seconds), 0, 1))
-    mix = hum * flutter * 0.5 + rasp * 0.35
-    return mix / np.max(np.abs(mix)) * 0.6
+    """A computer's whine and chatter, to loop under something that has stopped working."""
+    return loop("computerNoise_000", 0.5, 3.0, 0.3)
 
 
 def sizzle():
     """Something hot against something that minds: a hiss that crackles out."""
-    seconds = 0.6
-    hiss = noise(seconds, 7) - lowpass(noise(seconds, 7), 2500)
-    crackle = (np.abs(noise(seconds, 8)) > 0.985) * noise(seconds, 9)
-    mix = hiss * envelope(seconds, 0.01, 0.55, 2.0) * 0.6 + lowpass(crackle, 5000) * envelope(seconds, 0.02, 0.5, 1.5) * 2.5
-    return mix / np.max(np.abs(mix)) * 0.7
+    hiss = swell(recording("thrusterFire_000", 1.0, 1.6, fade=0.0, trim=False), 0.01, 2.0)
+    snaps = swell(recording("fire", 3.0, 3.6, fade=0.0, trim=False), 0.02, 1.5)
+    return lay(0.6, (hiss, 0.0, 0.8), (snaps, 0.0, 0.9))
 
 
 def frost():
-    """Ice forming: a few thin glassy notes falling over one another."""
-    seconds = 0.6
-
-    def crystal(frequency, delay):
-        length = seconds - delay
-        voiced = (tone(frequency, length) + 0.4 * tone(frequency * 2.76, length)) * envelope(length, 0.001, min(length, 0.25), 3)
-        return np.concatenate([np.zeros(int(RATE * delay)), voiced])[: int(RATE * seconds)]
-
-    mix = crystal(2637.0, 0.0) + crystal(3136.0, 0.06) + crystal(2349.3, 0.13) + crystal(3520.0, 0.19)
-    return mix / np.max(np.abs(mix)) * 0.6
+    """Ice forming: a recording of ice crackling, with a glassy tap where it starts."""
+    crackle_ = recording("ice", 0.0, 0.7, fade=0.15)
+    return lay(0.6, (crackle_, 0.0, 1.0), (recording("impactGlass_light_001", fade=0.05), 0.0, 0.5))
 
 
 def splash():
-    """A drop into water: a low plop and the spray after it."""
-    seconds = 0.5
-    plop = tone(sweep(520, 140, 0.12), 0.12) * envelope(0.12, 0.002, 0.11, 2)
-    plop = np.concatenate([plop, np.zeros(int(RATE * seconds) - len(plop))])
-    spray = (lowpass(noise(seconds, 10), 4200) - lowpass(noise(seconds, 10), 600)) * envelope(seconds, 0.03, 0.45, 2.5)
-    mix = plop + spray * 1.6
-    return mix / np.max(np.abs(mix)) * 0.7
+    """A drop into water: a recorded splash."""
+    return recording("splash_01", 0.0, 0.6, fade=0.15)
 
 
 def whoosh():
-    """A gust going past: air that swells and thins, rising as it comes and falling as it goes."""
-    seconds = 0.7
-    air = noise(seconds, 11)
-    # A band of the noise whose centre moves: low-pass at a moving cutoff, less the rumble under it.
-    time = np.arange(int(RATE * seconds)) / RATE
-    cutoff = 500 + 2600 * np.sin(np.pi * time / seconds) ** 2
-    out = np.empty_like(air)
-    value = 0.0
-    for index, sample in enumerate(air):
-        value += (1 - np.exp(-2 * np.pi * cutoff[index] / RATE)) * (sample - value)
-        out[index] = value
-    mix = (out - lowpass(out, 250)) * np.sin(np.pi * time / seconds) ** 1.5
-    return mix / np.max(np.abs(mix)) * 0.7
+    """A gust going past: a recorded rush of air that swells and thins."""
+    return recording("air_move", 0.1, 0.95, fade=0.2)
 
 
 def boing():
-    """A spring let go: one note that wobbles up and down as it dies."""
-    seconds = 0.5
-    time = np.arange(int(RATE * seconds)) / RATE
-    wobble = 300 * (1 + 0.45 * np.sin(2 * np.pi * 13 * time) * np.exp(-time * 5))
-    mix = (tone(wobble, seconds) + 0.3 * tone(wobble * 2, seconds)) * envelope(seconds, 0.003, 0.48, 2)
-    return mix / np.max(np.abs(mix)) * 0.75
+    """A spring let go: a jump that wobbles as it goes."""
+    return recording("phaseJump1", fade=0.08)
 
 
 def crackle():
     """A small wood fire, recorded, to loop while something burns.
 
     Six seconds of a fireplace, long enough that the ear does not find the
-    pattern of the snaps. The half second after them is folded over the
-    first half second, the one fading in as the other fades out at equal
-    power (the two are unrelated noise, so their powers add), and the end
-    then runs into the start as the recording ran on.
+    pattern of the snaps.
     """
-    seconds, overlap = 6.0, 0.5
-    take = recording("fire", 0.2, 0.2 + seconds + overlap, fade=0.0)
-    samples, fold = int(RATE * seconds), int(RATE * overlap)
-    turn = np.linspace(0, np.pi / 2, fold)
-    loop = take[:samples].copy()
-    loop[:fold] = take[:fold] * np.sin(turn) + take[samples : samples + fold] * np.cos(turn)
-    return loop
+    return loop("fire", 0.2, 6.0, 0.5)
 
 
 def nom():
-    """A bite: a soft clap of the mouth closing and a small pleased note after it."""
-    seconds = 0.3
-    chomp = lowpass(noise(0.05, 23), 1800) * envelope(0.05, 0.002, 0.045, 2)
-    chomp = np.concatenate([chomp, np.zeros(int(RATE * seconds) - len(chomp))])
-    note = tone(sweep(330, 262, 0.2), 0.2) * envelope(0.2, 0.01, 0.18, 2)
-    note = np.concatenate([np.zeros(int(RATE * 0.07)), note, np.zeros(int(RATE * seconds))])[: int(RATE * seconds)]
-    mix = chomp * 1.4 + note * 0.6
-    return mix / np.max(np.abs(mix)) * 0.6
+    """A bite: a soft clap of the mouth closing and a small pleased pluck after it."""
+    return lay(0.3, (recording("bookClose", fade=0.05), 0.0, 1.0), (recording("pluck_002", fade=0.05), 0.08, 0.4))
 
 
 def dice():
     """Dice shaken in the hand and thrown down: a recording of each, the shake running into the throw."""
-    shake = recording("dice-shake-2", 0.25, 0.62, fade=0.06)
+    shake = recording("dice-shake-2", 0.25, 0.62, fade=0.06, trim=False)
     shake[: int(RATE * 0.02)] *= np.linspace(0, 1, int(RATE * 0.02))
-    throw = recording("dice-throw-3", 0.03, 0.56, fade=0.12)
+    throw = recording("dice-throw-3", 0.03, 0.56, fade=0.12, trim=False)
     # The shake is the quieter half: the throw is what the cue is for.
     return lay(0.87, (shake, 0.0, 0.4), (throw, 0.34, 1.0))
 
 
-def _steps(notes, seconds):
-    """Device notes one after another, each given as (frequency, delay), mixed to one length."""
-    mix = np.zeros(int(RATE * seconds))
-    for frequency, delay in notes:
-        note = _device_note(frequency, delay, seconds)
-        mix[: len(note)] += note
-    return mix / np.max(np.abs(mix)) * 0.7
-
-
 def pause():
-    """Three notes stepping down and slowing: everything holds still."""
-    return _steps(((659.25, 0.0), (523.25, 0.14), (392.0, 0.32)), 0.75)
+    """Plucked strings stepping down: everything holds still."""
+    return recording("jingles_PIZZI01", fade=0.12)
 
 
 def resume():
-    """The same three notes stepping up and quickening: on we go."""
-    return _steps(((392.0, 0.0), (523.25, 0.14), (659.25, 0.25)), 0.6)
+    """The same strings stepping up: on we go."""
+    return recording("jingles_PIZZI02", fade=0.12)
 
 
 def hum():
-    """A low drone with two voices a little apart, beating slowly: something open that should not be. Loops."""
-    seconds = 2.0
-    # Whole numbers of cycles in the two seconds, so the loop has no seam;
-    # voices half a hertz and a hertz apart beat once and twice in it.
-    voices = ((55.0, 1.0), (55.5, 0.8), (82.5, 0.45), (83.5, 0.35), (110.0, 0.2), (164.5, 0.12))
-    drone = sum(tone(frequency, seconds) * level for frequency, level in voices)
-    swell = 1 + 0.25 * tone(0.5, seconds)
-    overlap = int(RATE * 0.25)
-    breath = lowpass(noise(seconds + 0.25, 31), 500) * 1.5
-    breath[:overlap] = breath[:overlap] * np.linspace(0, 1, overlap) + breath[-overlap:] * np.linspace(1, 0, overlap)
-    breath = breath[: int(RATE * seconds)]
-    mix = drone * swell * 0.5 + breath * 0.3
-    return mix / np.max(np.abs(mix)) * 0.6
+    """A low engine drone: something open that should not be. Loops."""
+    return loop("spaceEngineLow_003", 0.3, 4.0, 0.5)
 
 
 def rattle():
     """A lock shaken on its hasp and holding: a recording of two metal clicks."""
-    return recording("metalClick", 0.06, 0.42, fade=0.05)
+    return recording("metalClick", 0.06, 0.42, fade=0.05, trim=False)
 
 
 def unlock():
     """A lock springing open and a lid lifting: a recorded latch, then a recorded hinge."""
-    latch = recording("metalLatch", 0.0, 0.2, fade=0.05)
-    hinge = recording("creak3", 0.03, 0.33, fade=0.06)
+    latch = recording("metalLatch", 0.0, 0.2, fade=0.05, trim=False)
+    hinge = recording("creak3", 0.03, 0.33, fade=0.06, trim=False)
     return lay(0.5, (latch, 0.0, 1.0), (hinge, 0.17, 0.45))
 
 
 def thud():
     """Something heavy coming up through the ground: a recording of a pick striking rock."""
-    return recording("impactMining_000", 0.0, 0.6, fade=0.12)
+    return recording("impactMining_000", 0.0, 0.6, fade=0.12, trim=False)
 
 
 def plank():
     """A board coming off and landing: a recording of a plank struck."""
-    return recording("impactPlank_medium_003", 0.0, 0.3, fade=0.1)
+    return recording("impactPlank_medium_003", 0.0, 0.3, fade=0.1, trim=False)
 
 
 def seal():
-    """A tear in the air drawing shut: a falling sigh that ends on one soft, high note."""
-    seconds = 0.9
-    sigh = lowpass(noise(seconds, 53), 1200) * envelope(seconds, 0.05, 0.8, 2)
-    fall = tone(sweep(420, 90, seconds), seconds) * envelope(seconds, 0.03, 0.7, 2) * 0.6
-    note = np.zeros(int(RATE * seconds))
-    length = 0.4
-    chime_ = (tone(1568.0, length) + tone(2352.0, length) * 0.35) * envelope(length, 0.004, 0.38, 2.5)
-    start = int(RATE * 0.5)
-    note[start:start + len(chime_)] += chime_
-    mix = sigh * 0.8 + fall + note * 0.5
-    return mix / np.max(np.abs(mix)) * 0.7
+    """A tear in the air drawing shut: air drawn in hard, ending on one soft glassy note."""
+    return lay(0.85, (recording("doorClose_000", fade=0.02), 0.0, 1.0), (recording("glass_001", fade=0.06), 0.5, 0.5))
 
 
 SOUNDS = {
@@ -550,11 +409,8 @@ def finish(name, signal):
         signal[-edge:] *= np.linspace(1, 0, edge)
 
     wanted = LOUDNESS + TRIM.get(name, 0.0) - loudness(signal)
-    if name in RECORDED:
-        gain = min(wanted, PEAK - peak(signal) + HEADROOM)
-        return limit(signal * 10 ** (gain / 20), 10 ** (PEAK / 20))
-    gain = min(wanted, PEAK - peak(signal))
-    return signal * 10 ** (gain / 20)
+    gain = min(wanted, PEAK - peak(signal) + HEADROOM)
+    return limit(signal * 10 ** (gain / 20), 10 ** (PEAK / 20))
 
 
 def write(name, signal):

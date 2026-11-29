@@ -71,14 +71,22 @@ void wirenookPart(inout float4 positionOS, float2 place, float2 which)
     float4 mine = float4(abs(number - 1.0) < 0.5, abs(number - 2.0) < 0.5, abs(number - 3.0) < 0.5, abs(number - 4.0) < 0.5);
     float3 offset = float3(place.x, place.y, -which.y - 16.0);
     // Two speeds that never line up, and each part out of step with the others.
-    float2 lean = float2(sin(_Time.y * 6.3 + number * 1.7), cos(_Time.y * 4.9 + number * 2.3));
-    offset.xz += lean * _WirenookPartsSway * max(offset.y, 0.0);
+    // Where a vertex stands across the part puts it out of step too, so each
+    // tongue of a flame moves on its own instead of the fire leaning as one.
+    float across = dot(offset.xz, float2(13.0, 19.0)) + number * 1.7;
+    float2 lean = float2(sin(_Time.y * 6.3 + across), cos(_Time.y * 4.9 + across * 1.3));
+    float high = max(offset.y, 0.0);
+    offset.xz += lean * _WirenookPartsSway * high;
+    // And it leaps: what is above the part's point stretches and settles at
+    // two quick rates, about a sixth either way at a lean of 0.1.
+    float leap = 0.6 * sin(_Time.y * 11.0 + across * 2.1) + 0.4 * sin(_Time.y * 17.3 + across * 3.7);
+    offset.y += high * leap * 1.6 * _WirenookPartsSway;
     positionOS.xyz += offset * dot(mine, _WirenookParts);
 }
 
-void wirenookGlitch(inout float4 positionOS, uint vertexID)
+void wirenookGlitch(inout float4 positionOS, uint vertexID, float glitch)
 {
-    float amount = saturate(_WirenookGlitch);
+    float amount = saturate(glitch);
     float scale = wirenookScale();
     float3 origin = float3(LIL_MATRIX_M._m03, LIL_MATRIX_M._m13, LIL_MATRIX_M._m23);
     float3 position = (mul(LIL_MATRIX_M, float4(positionOS.xyz, 1.0)).xyz - origin) / scale;
@@ -129,10 +137,20 @@ void wirenookVertex(inout float4 positionOS, float2 place, float2 which, uint ve
             wirenookSign(positionOS, place, which);
         }
     }
-    else if (_WirenookGlitch > 0.0)
+    else
     {
-        wirenookGlitch(positionOS, vertexID);
+        // An accent takes its own glitch as well as the whole surface's.
+        float glitch = max(_WirenookGlitch, _WirenookAccentGlitch * _WirenookAccent);
+        if (glitch > 0.0) wirenookGlitch(positionOS, vertexID, glitch);
     }
+}
+
+void wirenookAccent(inout float3 colour)
+{
+    float amount = saturate(_WirenookAccentTint.a) * _WirenookAccent;
+    if (amount <= 0.0) return;
+    float light = dot(colour, float3(0.299, 0.587, 0.114));
+    colour = lerp(colour, _WirenookAccentTint.rgb * (0.35 + light), amount);
 }
 
 void wirenookSignature(inout float3 colour, float2 uv)

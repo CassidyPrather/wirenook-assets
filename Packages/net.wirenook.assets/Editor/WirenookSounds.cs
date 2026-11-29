@@ -6,7 +6,7 @@ using VRC.SDKBase;
 namespace Wirenook.Assets.Editor
 {
     /// <summary>
-    /// The shared sound effects (synthesised by tools/sfx.py) and the one way
+    /// The shared sound effects (cut from CC0 recordings by tools/sfx.py) and the one way
     /// features play them. A feature gets a single audio source and plays
     /// clips on it from animator states, so adding sounds never adds sources:
     /// VRChat ranks avatars on how many sources they carry.

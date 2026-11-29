@@ -326,10 +326,11 @@ namespace Wirenook.Assets.Editor
         ///
         /// By now an optimiser may have merged the renderers this build
         /// disabled into one of its own, and switched that off by its
-        /// object instead. So everything is switched on: every renderer,
-        /// and the object of every renderer that is switched off. A
-        /// renderer that rests switched off for a reason of its own shows
-        /// in such a picture too.
+        /// object instead. So everything of the figure is switched on: every
+        /// renderer, and the object of every renderer that is switched off.
+        /// A renderer of the figure that rests switched off for a reason of
+        /// its own shows in such a picture too; one that stands apart
+        /// (<see cref="WirenookApart"/>) is left as it rests.
         /// </summary>
         public static bool DrawAtRest(GameObject avatar)
         {
@@ -341,8 +342,12 @@ namespace Wirenook.Assets.Editor
                 RestMaterials.Remove(avatar.GetInstanceID());
             }
 
+            // Not what stands apart from the figure: the build never switched
+            // those off, and each rests as its own feature has it.
+            var apart = Apart(avatar);
             foreach (var renderer in avatar.GetComponentsInChildren<Renderer>(true))
             {
+                if (apart.Contains(renderer)) continue;
                 renderer.enabled = true;
                 if (!renderer.gameObject.activeSelf) renderer.gameObject.SetActive(true);
             }

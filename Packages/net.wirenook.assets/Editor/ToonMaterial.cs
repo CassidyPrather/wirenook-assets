@@ -24,8 +24,29 @@ namespace Wirenook.Assets.Editor
         /// <summary>The same with an outline pass; lilToon keeps its outlined shaders under Hidden too.</summary>
         public const string OutlineShaderName = "Hidden/Wirenook/lilToonOutline";
 
+        /// <summary>
+        /// The same, drawn through instead of opaque: for light that adds
+        /// to what is behind it, such as the robot's projected ears. Its
+        /// blending is the material's (_SrcBlend, _DstBlend).
+        /// </summary>
+        public const string TransparentShaderName = "Hidden/Wirenook/lilToonTransparent";
+
         /// <summary>How corrupted the mesh is drawn, 0 to 1.</summary>
         public const string Glitch = "_WirenookGlitch";
+
+        /// <summary>
+        /// 1 on a material that is an avatar's accent (ears, a tail): the
+        /// only kind <see cref="AccentGlitch"/> and <see cref="AccentTint"/>
+        /// act on. A material setting, never animated, so that animating the
+        /// other two on a renderer leaves its other materials alone.
+        /// </summary>
+        public const string Accent = "_WirenookAccent";
+
+        /// <summary>How corrupted an accent is drawn, 0 to 1, on top of <see cref="Glitch"/>.</summary>
+        public const string AccentGlitch = "_WirenookAccentGlitch";
+
+        /// <summary>A colour an accent takes, keeping its lightness; the alpha is how much (animate .r .g .b .a).</summary>
+        public const string AccentTint = "_WirenookAccentTint";
 
         /// <summary>How much of the error screen shows on the faces of <see cref="ScreenTile"/>, 0 to 1.</summary>
         public const string Screen = "_WirenookScreen";

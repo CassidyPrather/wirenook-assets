@@ -4,7 +4,7 @@
 // hooks do is in custom_insert.hlsl, which is included after lilToon's
 // common code, where Unity's variables and lilToon's helpers exist.
 //
-// Six things are added. Each rests at zero and then costs a comparison.
+// Seven things are added. Each rests at zero and then costs a comparison.
 //
 // _WirenookGlitch (0..1). Corrupts the mesh: horizontal slices torn sideways,
 //   the whole surface snapped to a coarse grid in bursts, and a few vertices
@@ -45,8 +45,10 @@
 //   -4), and how far forward, as -(metres + 16), which is what tells a part
 //   from a sign. Part n is drawn at the size the nth amount says.
 //   _WirenookPartsSway leans every part to and fro, more the higher above
-//   its point a vertex is (metres of lean for each metre of height): a
-//   flame's tips move and its foot stays put. OnePieceProp makes such meshes.
+//   its point a vertex is (metres of lean for each metre of height), each
+//   tongue out of step with the next, and stretches them up and down by 1.6
+//   times as much: a flame's tips flicker and its foot stays put.
+//   OnePieceProp makes such meshes.
 //
 // _WirenookSignature (0..1) and _WirenookSignatureMask. The signature colour:
 //   the one colour a wearer chooses in game (Editor/WirenookSignature.cs). The
@@ -65,6 +67,14 @@
 //   is drawn as for the few who may see them while most people cannot
 //   (presence, in net.wirenook.adventure-tools). These passes are opaque, so
 //   the seeing through is done by leaving pixels out, not by blending.
+//
+// _WirenookAccentGlitch (0..1) and _WirenookAccentTint (a colour, its alpha
+//   how much). The glitch and a change of colour for an avatar's accents
+//   alone: ears and a tail that move with a mood. An animation sets a
+//   property for every material on a renderer, so these act only on a
+//   material whose _WirenookAccent is 1, which is the material's own
+//   setting and never animated; the rest of the renderer ignores them.
+//   The tint keeps the surface's lightness and takes the colour's hue.
 
 #define LIL_REQUIRE_APP_TEXCOORD1
 #define LIL_REQUIRE_APP_TEXCOORD2
@@ -84,7 +94,10 @@
     float4 _WirenookParts; \
     float _WirenookPartsSway; \
     float _WirenookSignature; \
-    float _WirenookSpectral;
+    float _WirenookSpectral; \
+    float _WirenookAccent; \
+    float _WirenookAccentGlitch; \
+    float4 _WirenookAccentTint;
 
 #define LIL_CUSTOM_TEXTURES \
     TEXTURE2D(_WirenookSignatureMask);
@@ -100,4 +113,5 @@
 // depth) have no colour to replace.
 #define BEFORE_OUTPUT \
     wirenookScreen(fd.col.rgb, fd.uv2, fd.uv1); \
+    wirenookAccent(fd.col.rgb); \
     wirenookSpectral(fd.col.rgb, fd.positionWS, fd.N);
