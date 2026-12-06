@@ -111,6 +111,12 @@ with nothing to atlas.
   painted keeps its own material, and the build says so. The affliction
   tracker of net.wirenook.adventure-tools is drawn that way on the robot
   of cass-avatar.
+- **`WirenookJoinAvatarMesh`** on one skinned mesh lets the build merge
+  it into the avatar's own mesh, as a feature's `joinAvatarMesh` does for
+  all of the feature's meshes: for a feature whose other meshes stand in
+  the world and must stay apart. Merged, it is drawn when the avatar's
+  body is, so it suits what the wearer alone sees about their own hands
+  (world-sync's placer marks its aim and its button so).
 - **`WirenookApart`** on a renderer says it is not part of the wearer's
   figure: something set down in the world, or shown to an audience of
   its own. The blunter stand-in leaves it alone, so an invisible wearer
@@ -215,6 +221,11 @@ unchanged. Three properties are added, all resting at nothing:
   that what is behind shows through (the passes are opaque; nothing is
   blended). What an avatar is drawn as for the few who may see it while
   most cannot.
+- **`_WirenookHologram`** (a whole number; 0 for none) draws as a spectre
+  only the vertices whose second UV set is (-n, -2), n being the number:
+  one thing of a mesh that holds several, such as the one a placer has in
+  hand. `Hologram.Tag` writes those UVs, from the bone each vertex mostly
+  follows, into a copy of the mesh.
 - **`_WirenookSign`** and **`_WirenookSignShow`** unfold a sign
   (`SignMesh`): geometry whose vertices all rest at one pivot and carry
   their place on the sign in the third UV set, and in the fourth the
