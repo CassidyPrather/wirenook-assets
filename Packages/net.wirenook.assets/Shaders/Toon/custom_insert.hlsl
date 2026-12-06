@@ -183,14 +183,23 @@ void wirenookScreen(inout float3 colour, float2 place, float2 uv1)
     colour = lerp(colour, screen, saturate(_WirenookScreen));
 }
 
+// Whether a vertex's thing (its second UV set, as (-thing, -2)) is the one
+// _WirenookHologram names.
+float wirenookHologram(float2 tag)
+{
+    if (_WirenookHologram < 0.5 || tag.y > -1.5) return 0.0;
+    return abs(-tag.x - _WirenookHologram) < 0.5 ? 1.0 : 0.0;
+}
+
 // A spectre. Whatever the surface was, it is now light of the signature
 // colour: a faint fill, bright where the surface turns away from the eye,
 // in bands that climb. The fragment is thrown away on every other pixel
 // where that light is weak, which is all the transparency an opaque pass
 // has, and kept everywhere at the silhouette, so the outline stays whole.
-void wirenookSpectral(inout float3 colour, float3 positionWS, float3 normalWS)
+void wirenookSpectral(inout float3 colour, float3 positionWS, float3 normalWS, float2 tag)
 {
-    if (_WirenookSpectral <= 0.0) return;
+    float spectral = max(_WirenookSpectral, wirenookHologram(tag));
+    if (spectral <= 0.0) return;
 
     float3 toEye = normalize(_WorldSpaceCameraPos - positionWS);
     // A pass that was not given a normal faces the eye everywhere.
@@ -207,9 +216,9 @@ void wirenookSpectral(inout float3 colour, float3 positionWS, float3 normalWS)
     float4 projected = mul(UNITY_MATRIX_VP, float4(positionWS, 1.0));
     float2 pixel = floor((projected.xy / projected.w * 0.5 + 0.5) * _ScreenParams.xy);
     float odd = fmod(abs(pixel.x + pixel.y), 2.0);
-    if (_WirenookSpectral > 0.5 && odd > 0.5 && light < 0.6) discard;
+    if (spectral > 0.5 && odd > 0.5 && light < 0.6) discard;
 
-    colour = lerp(colour, wirenookSignatureColour(_WirenookSignature) * light * 1.6, saturate(_WirenookSpectral));
+    colour = lerp(colour, wirenookSignatureColour(_WirenookSignature) * light * 1.6, saturate(spectral));
 }
 
 #endif

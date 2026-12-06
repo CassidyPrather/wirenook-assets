@@ -93,6 +93,9 @@ namespace Wirenook.Assets.Editor
                 joining.Props.AddRange(features
                     .Where(feature => feature.joinAvatarMesh)
                     .SelectMany(feature => feature.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    .Concat(root.GetComponentsInChildren<WirenookJoinAvatarMesh>(true)
+                        .Select(marker => marker.GetComponent<SkinnedMeshRenderer>())
+                        .Where(renderer => renderer != null))
                     .Distinct());
 
                 // The avatar's own meshes are whatever no feature brought.

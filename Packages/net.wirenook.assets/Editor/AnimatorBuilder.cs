@@ -411,6 +411,14 @@ namespace Wirenook.Assets.Editor
             return Curve(path, typeof(TRenderer), "material." + property, curve);
         }
 
+        /// <summary>Puts <paramref name="material"/> in one slot of the renderer at <paramref name="path"/> for as long as the clip plays.</summary>
+        public ClipBuilder Swap<TRenderer>(string path, int slot, Material material) where TRenderer : Renderer
+        {
+            var binding = EditorCurveBinding.PPtrCurve(path, typeof(TRenderer), "m_Materials.Array.data[" + slot + "]");
+            AnimationUtility.SetObjectReferenceCurve(Clip, binding, new[] { new ObjectReferenceKeyframe { time = 0f, value = material } });
+            return this;
+        }
+
         public ClipBuilder Active(string path, bool active)
         {
             return Constant(path, typeof(GameObject), "m_IsActive", active ? 1f : 0f);

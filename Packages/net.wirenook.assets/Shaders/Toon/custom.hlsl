@@ -68,6 +68,15 @@
 //   (presence, in net.wirenook.adventure-tools). These passes are opaque, so
 //   the seeing through is done by leaving pixels out, not by blending.
 //
+// _WirenookHologram (a whole number, 0 for none). Draws one thing of a mesh
+//   that holds many as a spectre, and the rest as they are: a thing someone
+//   is putting down, which only they can see yet. A mesh says which thing
+//   each vertex belongs to in its second UV set, as (-thing, -2) (Hologram,
+//   in the editor code); a vertex whose thing is this number is drawn as
+//   _WirenookSpectral draws, and every other as before. Negative, so that a
+//   mesh with no such set, which is handed a lower set in its place, never
+//   matches.
+//
 // _WirenookAccentGlitch (0..1) and _WirenookAccentTint (a colour, its alpha
 //   how much). The glitch and a change of colour for an avatar's accents
 //   alone: ears and a tail that move with a mood. An animation sets a
@@ -95,6 +104,7 @@
     float _WirenookPartsSway; \
     float _WirenookSignature; \
     float _WirenookSpectral; \
+    float _WirenookHologram; \
     float _WirenookAccent; \
     float _WirenookAccentGlitch; \
     float4 _WirenookAccentTint;
@@ -114,4 +124,4 @@
 #define BEFORE_OUTPUT \
     wirenookScreen(fd.col.rgb, fd.uv2, fd.uv1); \
     wirenookAccent(fd.col.rgb); \
-    wirenookSpectral(fd.col.rgb, fd.positionWS, fd.N);
+    wirenookSpectral(fd.col.rgb, fd.positionWS, fd.N, fd.uv1);
