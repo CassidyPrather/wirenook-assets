@@ -183,6 +183,8 @@ namespace Wirenook.Assets.Editor
             if (_path == null) return;
             EditorUtility.SetDirty(Controller);
             AssetDatabase.SaveAssetIfDirty(Controller);
+            // The same controller built twice is the same file (StableIds).
+            StableIds.Settle(_path);
         }
     }
 
