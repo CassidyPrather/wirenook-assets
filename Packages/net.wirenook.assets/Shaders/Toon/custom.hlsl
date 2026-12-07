@@ -75,7 +75,9 @@
 //   in the editor code); a vertex whose thing is this number is drawn as
 //   _WirenookSpectral draws, and every other as before. Negative, so that a
 //   mesh with no such set, which is handed a lower set in its place, never
-//   matches.
+//   matches. The same handing down gives a tagged mesh with no fourth set
+//   its tags there, where signs and parts are looked for; -2 is what tells
+//   a tag from either (wirenookVertex).
 //
 // _WirenookAccentGlitch (0..1) and _WirenookAccentTint (a colour, its alpha
 //   how much). The glitch and a change of colour for an avatar's accents

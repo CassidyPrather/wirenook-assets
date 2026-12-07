@@ -241,8 +241,13 @@ unchanged. Three properties are added, all resting at nothing:
   other. Numbers in use: 1 the AFK window (party-tricks), 10 to 22 the
   contact reactions (contacts). A sign's number is stored negative,
   because a mesh with no fourth UV set is given one of its lower sets in
-  its place when meshes are merged or drawn, and none of those is ever
-  negative. A sign is nothing at all wherever the shader is not this one: on
+  its place when meshes are merged or drawn, and the one negative thing
+  those hold is a hologram's tag, which is told apart by its second
+  number (-2: no sign's and no part's). Before it was, a tagged mesh with
+  no fourth set of its own had its things 1 to 4 read as parts and drawn
+  some fourteen metres from their bones: the shape collector's three
+  shapes and its left gatepost, with the gate's lattice torn between the
+  post that moved and the one that did not. A sign is nothing at all wherever the shader is not this one: on
   a client that blocks the avatar's shaders, and on Android and iOS.
 
 Because it is not one of lilToon's own shader names, tools that know

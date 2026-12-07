@@ -124,8 +124,14 @@ void wirenookVertex(inout float4 positionOS, float2 place, float2 which, uint ve
 {
     // A sign's number is stored negative. A mesh without a fourth UV set is
     // handed one of its lower sets in its place, by the graphics API and by
-    // optimisers that merge meshes alike, and none of those is ever negative.
-    if (which.x < -0.5)
+    // optimisers that merge meshes alike. The one negative thing a lower set
+    // holds is a hologram's tag, (-thing, -2) in the second (wirenookHologram),
+    // and that is neither a sign nor a part: read as one, things 1 to 4 of a
+    // mesh that was tagged and had no fourth set were drawn fourteen metres
+    // from their bones. No part is stored that deep (a part's is -16, give or
+    // take how far across it the vertex is).
+    bool tagged = which.y > -2.5 && which.y < -1.5;
+    if (which.x < -0.5 && !tagged)
     {
         if (which.y < -0.5)
         {
