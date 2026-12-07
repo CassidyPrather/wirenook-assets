@@ -202,7 +202,7 @@ float wirenookHologram(float2 tag)
 // in bands that climb. The fragment is thrown away on every other pixel
 // where that light is weak, which is all the transparency an opaque pass
 // has, and kept everywhere at the silhouette, so the outline stays whole.
-void wirenookSpectral(inout float3 colour, float3 positionWS, float3 normalWS, float2 tag)
+void wirenookSpectral(inout float3 colour, float3 positionWS, float3 normalWS, float2 tag, float2 uvMain)
 {
     float spectral = max(_WirenookSpectral, wirenookHologram(tag));
     if (spectral <= 0.0) return;
@@ -216,6 +216,13 @@ void wirenookSpectral(inout float3 colour, float3 positionWS, float3 normalWS, f
     float along = frac(positionWS.y * 9.0 - _Time.y * 1.08);
     float band = 1.0 - 0.45 * smoothstep(0.25, 0.5, abs(along - 0.5));
     float light = (0.22 + rim) * band;
+
+    // Paint that is black is a hole, and a hole gives no light: without
+    // this a mask whose eyes and mouth are painted on would be a blank
+    // plate, and one could not be told from another. Its pixels are left
+    // out or left dark like any other weak ones, so it is still seen through.
+    float3 paint = LIL_SAMPLE_2D(_MainTex, sampler_MainTex, uvMain).rgb;
+    if (max(paint.r, max(paint.g, paint.b)) < 0.02) light = 0.0;
 
     // Where this fragment is on the screen, in pixels, from its place in
     // the world: the same for both eyes' passes and for a mirror's.

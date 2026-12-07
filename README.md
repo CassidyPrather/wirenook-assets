@@ -220,7 +220,9 @@ unchanged. Three properties are added, all resting at nothing:
   climb, with every other pixel left out away from the silhouette so
   that what is behind shows through (the passes are opaque; nothing is
   blended). What an avatar is drawn as for the few who may see it while
-  most cannot.
+  most cannot. One thing of the texture is kept: paint that is black
+  (below 0.02 in every channel) is a hole and gives no light, so eyes and
+  a mouth painted on a mask as holes are still there on its spectre.
 - **`_WirenookHologram`** (a whole number; 0 for none) draws as a spectre
   only the vertices whose second UV set is (-n, -2), n being the number:
   one thing of a mesh that holds several, such as the one a placer has in

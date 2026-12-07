@@ -67,6 +67,9 @@
 //   is drawn as for the few who may see them while most people cannot
 //   (presence, in net.wirenook.adventure-tools). These passes are opaque, so
 //   the seeing through is done by leaving pixels out, not by blending.
+//   One thing of the texture is kept: paint that is black is a hole (the
+//   back of a hood, the eyes and mouth painted on a mask), and a spectre's
+//   holes give no light, so a painted face is still a face.
 //
 // _WirenookHologram (a whole number, 0 for none). Draws one thing of a mesh
 //   that holds many as a spectre, and the rest as they are: a thing someone
@@ -126,4 +129,4 @@
 #define BEFORE_OUTPUT \
     wirenookScreen(fd.col.rgb, fd.uv2, fd.uv1); \
     wirenookAccent(fd.col.rgb); \
-    wirenookSpectral(fd.col.rgb, fd.positionWS, fd.N, fd.uv1);
+    wirenookSpectral(fd.col.rgb, fd.positionWS, fd.N, fd.uv1, fd.uvMain);
