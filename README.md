@@ -29,6 +29,7 @@ with nothing to atlas.
 | `Shaders/Toon/` | `Wirenook/lilToon`: lilToon with three additions, as a lilToon custom shader. See [The shader](#the-shader). |
 | `Prefabs/` | `Wirenook Signature`: the dial for the colour its wearer chooses. See [The signature colour](#the-signature-colour). |
 | `Runtime/` | `WirenookFeature`, which marks and describes an optional avatar feature for upload tooling; `WirenookHandGrip`, which marks where a hand-held prop sits in a hand, when it is held and how the fingers close on it; and `WirenookHandClaim`, by which a feature says it uses a hand's gestures as buttons while one of its parameters is on, so that an avatar can keep its face still for that hand. All are editor-only and stripped from uploads. |
+| `Generated/Manifolds/` | `calabi-yau-3`, `-4` and `-5`: the picture of a Calabi–Yau manifold as mesh assets, a metre across, in the palette's UVs. See [The manifolds](#the-manifolds). |
 | `Editor/` | The helpers listed below. |
 
 ### Editor helpers
@@ -58,6 +59,11 @@ with nothing to atlas.
   face each viewer. **`WirenookPalette`** looks swatches up by name.
 - **`OnePieceProp`** rebuilds a prop model as one plain mesh, for a prop
   that is left in the world by an avatar with no material slots to spare.
+- **`ShapeMesh`** makes a skinned mesh in code out of flat-coloured
+  shapes, a bone to each thing: boxes, rings, balls, faces, and `Sheet`, a
+  curved surface through a grid of points, shaded smoothly and seen from
+  both sides.
+- **`CalabiYau`** draws [the manifolds](#the-manifolds).
   `RigidProp` gives every bone's faces a mesh of their own, which is a
   slot each; this folds up to four parts into the root's mesh, each
   collapsed to its bone, and the shader unfolds them by the amounts in
@@ -181,6 +187,38 @@ with nothing to atlas.
   then features by priority, within the ten-tag limit.
 - **`WirenookImportRules`** applies import settings by file name to
   palettes, menu icons and prop models in any `net.wirenook.*` package.
+
+### The manifolds
+
+The picture everyone knows of a Calabi–Yau manifold is the surface
+z1^n + z2^n = 1 in two complex dimensions, which for n = 5 is a
+two-dimensional slice of the quintic threefold, drawn in three dimensions
+the way Andrew Hanson first drew it: the real parts of z1 and z2 lie flat
+and up is their imaginary parts, mixed at an angle. It is n x n patches,
+each the same square of parameters turned through one of n angles in z1
+and one of n in z2. With n = 4 it is the same slice of a K3 surface, and
+with n = 3 of a torus.
+
+- `CalabiYauCurve` (`Runtime/Core/`, no Unity in it, tested headless) is
+  the arithmetic: the two coordinates of a point of a patch, and the
+  point in three dimensions.
+- `CalabiYau.Shape` is the surface, sized and centred, with one normal
+  for each place however many patches meet there, so it shades without
+  seams. `CalabiYauOptions` chooses the power, the angle, how finely it
+  is cut, its size, and the palette's swatches the patches take in turn.
+- `CalabiYau.Add` adds it to a `ShapeMesh`, on a bone, for something an
+  avatar sets down or carries (the wirenook bot's
+  `wirenook-manifolds` in the avatar repository does).
+- `CalabiYau.Mesh` makes a mesh of its own, and `Tools > Wirenook > Assets
+  > Rebuild Manifolds` writes three of them to `Generated/Manifolds/`
+  (n = 3, 4, 5; 10 by 14 faces a patch, so 5,040, 8,960 and 14,000
+  triangles with both sides). Put one on a `MeshRenderer` with the
+  `wirenook` material, or any that reads the palette, in a world or on a
+  prop that stands still.
+
+Both sides are geometry, since the shared material draws one. Nothing
+here is anyone's asset: the surface is computed, and the colours are the
+palette's.
 
 ### Conventions for props
 
@@ -341,7 +379,7 @@ python tools/sfx.py            # writes Sounds/*.wav
 
 then `Tools > Wirenook > Assets > Rebuild Materials` in Unity, and
 `Rebuild Signature` beside it for the signature colour's prefab and
-controller. The tools
+controller, and `Rebuild Manifolds` for the three mesh assets. The tools
 need Python 3.11+, Pillow and numpy; `icons.py` needs Inkscape on the PATH.
 
 Every sound is cut by `tools/sfx.py` from CC0 recordings: Kenney's sound

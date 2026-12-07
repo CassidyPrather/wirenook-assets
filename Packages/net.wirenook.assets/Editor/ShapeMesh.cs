@@ -160,6 +160,41 @@ namespace Wirenook.Assets.Editor
         }
 
         /// <summary>
+        /// A curved sheet through a grid of points, <paramref name="columns"/>
+        /// faces by <paramref name="rows"/>, shaded smoothly: every point has
+        /// the one normal given for it, whichever faces meet there. A sheet
+        /// has no outside, so it is seen from both sides unless told
+        /// otherwise: the far side is the same faces again, turned over.
+        /// </summary>
+        /// <param name="at">The point at a column (0 to <paramref name="columns"/>) and a row (0 to <paramref name="rows"/>).</param>
+        /// <param name="normal">Which way the sheet faces there, on the side drawn first.</param>
+        public ShapeMesh Sheet(int columns, int rows, Func<int, int, Vector3> at, Func<int, int, Vector3> normal, bool bothSides = true)
+        {
+            if (columns < 1 || rows < 1) throw new ArgumentException("A sheet is at least one face each way.");
+            for (var side = 0; side < (bothSides ? 2 : 1); side++)
+            {
+                var first = _positions.Count;
+                for (var row = 0; row <= rows; row++)
+                for (var column = 0; column <= columns; column++)
+                    Vertex(at(column, row), side == 0 ? normal(column, row) : -normal(column, row));
+
+                int Index(int column, int row) => first + row * (columns + 1) + column;
+                for (var row = 0; row < rows; row++)
+                for (var column = 0; column < columns; column++)
+                {
+                    int a = Index(column, row), b = Index(column + 1, row), c = Index(column + 1, row + 1), d = Index(column, row + 1);
+                    // As placed, so a mirrored place is already in both.
+                    var around = Vector3.Cross(_positions[b] - _positions[a], _positions[d] - _positions[a]) +
+                                 Vector3.Cross(_positions[d] - _positions[c], _positions[b] - _positions[c]);
+                    var flip = Vector3.Dot(around, _normals[a] + _normals[b] + _normals[c] + _normals[d]) < 0f;
+                    foreach (var corner in flip ? new[] { a, c, b, a, d, c } : new[] { a, b, c, a, c, d }) _triangles[_submesh].Add(corner);
+                }
+            }
+
+            return this;
+        }
+
+        /// <summary>
         /// A ball, a metre in radius, whose every vertex knows which way is
         /// out from the middle: its normal is the direction it lies in, and
         /// is the same for every face that meets there. A shader that has
