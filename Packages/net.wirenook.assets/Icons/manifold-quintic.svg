@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- wirenook radial-menu icon. Grid, stroke and colour rules: README.md beside this file. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>manifold-quintic</title>
+  <defs>
+    <style>
+      .body, .soft, .glow, .warm { stroke: #271452; stroke-width: 8; stroke-linejoin: round; stroke-linecap: round; }
+      .body { fill: #d7fbff; }
+      .soft { fill: #b9a8ff; }
+      .glow { fill: #ff00e6; }
+      .warm { fill: #ff6600; }
+      .mark { fill: none; stroke: #271452; stroke-width: 8; stroke-linejoin: round; stroke-linecap: round; }
+      .dot { fill: #271452; }
+      .edge, .core { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+      .edge { stroke: #271452; stroke-width: 28; }
+      .core { stroke: #d7fbff; stroke-width: 12; }
+      .limb.edge { stroke-width: 38; }
+      .limb.core { stroke-width: 22; }
+      .core.soft { stroke: #b9a8ff; }
+      .core.glow { stroke: #ff00e6; }
+      .core.warm { stroke: #ff6600; }
+      .solid.edge { fill: #271452; stroke-width: 16; }
+      .solid.core { fill: #d7fbff; stroke: none; }
+      .solid.core.soft { fill: #b9a8ff; }
+      .solid.core.glow { fill: #ff00e6; }
+      .solid.core.warm { fill: #ff6600; }
+    </style>
+    <!-- The hard violet extrusion every icon shares: the silhouette swept 8 px down-right. -->
+    <filter id="extrude" filterUnits="userSpaceOnUse" x="0" y="0" width="256" height="256" color-interpolation-filters="sRGB">
+      <feFlood flood-color="#6d2c95"/>
+      <feComposite in2="SourceAlpha" operator="in" result="silhouette"/>
+      <feOffset in="silhouette" dx="4" dy="4" result="near"/>
+      <feOffset in="silhouette" dx="8" dy="8" result="far"/>
+      <feMerge>
+        <feMergeNode in="far"/>
+        <feMergeNode in="near"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#extrude)">
+    <circle class="body" cx="122" cy="122" r="94"/>
+    <polygon class="glow" points="122,44 122,44.4 122.2,45.7 122.6,47.7 123.4,50.5 124.6,53.9 126.4,57.8 128.8,62.1 131.9,66.6 135.5,71.2 139.7,75.8 144.4,80.1 149.5,84.1 154.9,87.8 160.5,90.9 166.1,93.5 171.6,95.5 176.8,97 181.7,97.9 185.9,98.5 189.5,98.6 192.4,98.5 194.5,98.3 195.8,98 196.2,97.9 195.8,98 194.6,98.6 192.8,99.6 190.4,101.2 187.6,103.5 184.4,106.4 181.1,110 177.7,114.3 174.5,119.1 171.4,124.5 168.8,130.4 166.5,136.5 164.7,142.7 163.5,149 162.8,155.1 162.5,161 162.7,166.4 163.3,171.3 164.1,175.5 165.1,179 166.1,181.7 167,183.6 167.6,184.7 167.8,185.1 167.6,184.8 166.7,183.8 165.2,182.4 162.9,180.6 159.9,178.6 156.1,176.5 151.7,174.5 146.6,172.6 140.9,171 134.9,169.8 128.5,169.1 122,168.8 115.5,169.1 109.1,169.8 103.1,171 97.4,172.6 92.3,174.5 87.9,176.5 84.1,178.6 81.1,180.6 78.8,182.4 77.3,183.8 76.4,184.8 76.2,185.1 76.4,184.7 77,183.6 77.9,181.7 78.9,179 79.9,175.5 80.7,171.3 81.3,166.4 81.5,161 81.2,155.1 80.5,149 79.3,142.7 77.5,136.5 75.2,130.4 72.6,124.5 69.5,119.1 66.3,114.3 62.9,110 59.6,106.4 56.4,103.5 53.6,101.2 51.2,99.6 49.4,98.6 48.2,98 47.8,97.9 48.2,98 49.5,98.3 51.6,98.5 54.5,98.6 58.1,98.5 62.3,97.9 67.2,97 72.4,95.5 77.9,93.5 83.5,90.9 89.1,87.8 94.5,84.1 99.6,80.1 104.3,75.8 108.5,71.2 112.1,66.6 115.2,62.1 117.6,57.8 119.4,53.9 120.6,50.5 121.4,47.7 121.8,45.7 122,44.4"/>
+  </g>
+</svg>

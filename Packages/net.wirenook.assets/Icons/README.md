@@ -12,6 +12,32 @@ Icons for VRChat's expression (radial) menu, drawn as one family.
   picture shows: `catch-up`, not `arrow-to-dots`.
 - `.contact-sheet.png` is generated. The leading dot hides it from Unity.
 
+## One icon, one meaning
+
+A wearer finds a control by its picture before they read its label, so a
+picture stands for one thing. Two controls share an icon only when they
+share a label: "Aim" looks the same in every folder, and a folder may look
+like the switch of the same name inside it. "Aim" and "Set down" never look
+alike, and neither do two of a folder's choices.
+
+When a menu needs a control that no icon here names, draw one. Do not borrow
+the nearest: `drop` once stood on twenty-nine controls. The avatar
+repository's build check refuses a menu in which an icon stands on two
+labels, or a control has none.
+
+Icons of one family share their vocabulary, so a new one reads at once:
+
+- People: a solid bust is somebody seen, a hollow outline somebody unseen,
+  arcs beside a head are a voice, and a magenta dot marks the chosen ones.
+- Places: a ring on the ground is a zone, a magenta arrow into it is
+  aiming, a plain down arrow is setting down.
+- A set and its members: `zones` and `zone-1`, `dice` and `roll-2d6`,
+  `censor` and `censor-head`. The member repeats the set's shape and adds
+  the one thing that tells it apart.
+
+Leaves are welcome and flowers are not (the site's style guide): a round
+shape with petals around it reads as a flower, so rings of rings are out.
+
 ## Re-export
 
 ```bash

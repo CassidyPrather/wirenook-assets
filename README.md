@@ -24,7 +24,7 @@ with nothing to atlas.
 | --- | --- |
 | `Textures/` | `wirenook-palette.png`: the site's colours as a grid of solid swatches, with `wirenook-palette-emission.png` marking the row that glows and `wirenook-palette.json` mapping swatch names to UVs. Source: `wirenook-palette.toml`. |
 | `Materials/` | `wirenook` (opaque lilToon, palette-coloured, glow row emissive) and `wirenook-glow` (additive and unlit, for beams and halos). |
-| `Icons/` | 74 menu icons, 256 px, each an SVG with its PNG export. See `Icons/README.md`. |
+| `Icons/` | 211 menu icons, 256 px, each an SVG with its PNG export: one for each thing a menu can say. See `Icons/README.md`. |
 | `Sounds/` | Twenty-six short effects (`pop-in`, `pop-out`, `click`, `chime`, `portal`, `megaphone`, `ping`, `bonk`, `poof`, `collect`, `unplug`, `plug`, `sizzle`, `frost`, `splash`, `whoosh`, `boing`, `nom`, `dice`, `pause`, `resume`, `rattle`, `unlock`, `thud`, `plank`, `seal`), all at one loudness, and three written to loop: `buzz`, a quiet computer whine, `crackle`, a small fire, and `hum`, a low drone four seconds long. Every one is cut from CC0 recordings. |
 | `Shaders/Toon/` | `Wirenook/lilToon`: lilToon with three additions, as a lilToon custom shader. See [The shader](#the-shader). |
 | `Prefabs/` | `Wirenook Signature`: the dial for the colour its wearer chooses. See [The signature colour](#the-signature-colour). |

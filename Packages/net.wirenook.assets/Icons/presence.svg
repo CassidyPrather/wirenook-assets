@@ -39,8 +39,11 @@
     </filter>
   </defs>
   <g filter="url(#extrude)">
-    <path class="body" d="M 60,196 C 44,150 60,118 64,96 C 70,58 96,40 124,40 C 156,40 180,64 182,100 C 184,132 204,150 212,172 C 190,170 178,178 170,198 C 158,182 142,182 132,198 C 120,182 104,182 92,198 C 84,186 72,186 60,196 Z"/>
-    <ellipse class="dot" cx="104" cy="98" rx="9" ry="14"/>
-    <ellipse class="dot" cx="144" cy="98" rx="9" ry="14"/>
+    <path class="edge" d="M 120,198 Q 120,146 164,146 Q 208,146 208,198 Z"/>
+    <circle class="edge" cx="164" cy="92" r="24"/>
+    <path class="core" d="M 120,198 Q 120,146 164,146 Q 208,146 208,198 Z"/>
+    <circle class="core" cx="164" cy="92" r="24"/>
+    <path class="body" d="M 26,206 Q 26,126 92,126 Q 158,126 158,206 Z"/>
+    <circle class="body" cx="92" cy="74" r="34"/>
   </g>
 </svg>

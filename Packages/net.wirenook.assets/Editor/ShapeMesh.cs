@@ -482,7 +482,9 @@ namespace Wirenook.Assets.Editor
                 binds[bone] = _bones[bone].worldToLocalMatrix * holder.transform.localToWorldMatrix;
 
             var mesh = AssetFolders.LoadOrCreate(meshPath, () => new Mesh());
-            mesh.Clear();
+            // The layout too: kept, a UV set an earlier build added (a placer's
+            // hologram tags) would come back unfilled, with whatever was in memory.
+            mesh.Clear(false);
             mesh.ClearBlendShapes();
             // An asset's main object goes by its file's name.
             mesh.name = Path.GetFileNameWithoutExtension(meshPath);
