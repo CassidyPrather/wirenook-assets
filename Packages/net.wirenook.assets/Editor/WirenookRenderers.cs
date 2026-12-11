@@ -73,6 +73,46 @@ namespace Wirenook.Assets.Editor
         }
 
         /// <summary>
+        /// Gives every renderer under an object marked
+        /// <see cref="WirenookApart"/> with
+        /// <see cref="WirenookApart.withChildren"/> a mark of its own.
+        /// Before Modular Avatar moves anything: from here on a renderer
+        /// that stands apart says so itself, wherever the build puts it.
+        /// </summary>
+        public static void MarkApart(GameObject avatar)
+        {
+            foreach (var mark in avatar.GetComponentsInChildren<WirenookApart>(true).Where(mark => mark.withChildren).ToList())
+            foreach (var renderer in mark.GetComponentsInChildren<Renderer>(true))
+                if (renderer.GetComponent<WirenookApart>() == null)
+                    renderer.gameObject.AddComponent<WirenookApart>();
+        }
+
+        /// <summary>Whether a renderer of a prefab stands apart: by its own mark, or by one above it that takes in what is below.</summary>
+        public static bool StandsApart(Renderer renderer)
+        {
+            if (renderer == null) return false;
+            if (renderer.GetComponent<WirenookApart>() != null) return true;
+            for (var at = renderer.transform.parent; at != null; at = at.parent)
+            {
+                var mark = at.GetComponent<WirenookApart>();
+                if (mark != null && mark.withChildren) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// The material properties that draw the wearer's figure as a
+        /// spectre. An animation gives them to the whole avatar through a
+        /// <see cref="WirenookAvatarMaterials"/> stand-in, and they are the
+        /// ones that stop at a renderer that stands apart
+        /// (<see cref="WirenookApart"/>): what is left standing in the world
+        /// is no more a spectre because its owner is one than it is hidden
+        /// because they are.
+        /// </summary>
+        public static readonly string[] OfTheFigure = { Hologram.Spectral, SpectralLook.Property };
+
+        /// <summary>
         /// Moves what a feature has animated on a
         /// <see cref="WirenookAvatarRenderers"/> stand-in onto every
         /// renderer of the avatar: whether it is enabled, its materials
@@ -233,6 +273,18 @@ namespace Wirenook.Assets.Editor
                 .ToList();
             var restsHidden = RestingHidden.Contains(avatar.GetInstanceID());
             RestMaterials.Remove(avatar.GetInstanceID());
+
+            // A trick that makes its wearer vanish only says that it has (WirenookSignals.Vanished):
+            // the figure is hidden by whatever draws it, which has to be listening. Once nothing was,
+            // and the trick played its smoke for months round a wearer who stood there in plain sight.
+            var vanishes = animators.AnimationIndex.GetClipsForObjectPath("").Any(clip => Raises(clip, WirenookSignals.Vanished));
+            if (vanishes && !animators.ControllerContext.GetAllControllers()
+                    .SelectMany(controller => controller.AllReachableNodes()).OfType<VirtualTransitionBase>()
+                    .Any(transition => transition.Conditions.Any(condition => condition.parameter == WirenookSignals.Vanished)))
+                throw new InvalidOperationException(avatar.name + " has a trick that makes its wearer vanish (" + WirenookSignals.Vanished +
+                    ") and nothing that hides the figure when it says so. Add the invisible switch, Wirenook Unseen of " +
+                    "net.wirenook.adventure-tools: it draws the figure, and hides it for the trick.");
+
             if (hides.Count == 0) return;
 
             bool Switches(EditorCurveBinding binding, string path) =>

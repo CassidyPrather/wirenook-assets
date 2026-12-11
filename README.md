@@ -126,12 +126,29 @@ with nothing to atlas.
 - **`WirenookApart`** on a renderer says it is not part of the wearer's
   figure: something set down in the world, or shown to an audience of
   its own. The blunter stand-in leaves it alone, so an invisible wearer
-  keeps what they have left standing (the zone markers of
-  `net.wirenook.adventure-tools`), and what it draws is then its
-  feature's own business. Material properties given through
-  `WirenookAvatarMaterials` (the signature colour) still reach it.
+  keeps what they have left standing (a campfire, a course of shapes,
+  the zone markers of `net.wirenook.adventure-tools`), and what it draws
+  is then its feature's own business. On an object with no renderer of
+  its own, with `withChildren` set, it marks every renderer below: the
+  anchors and placers of `net.wirenook.world-sync` mark what is built on
+  them that way, so a feature that sets a thing down through one need
+  not think of it. Material properties given through
+  `WirenookAvatarMaterials` (the signature colour) still reach a marked
+  renderer; the ones that draw the figure as a spectre
+  (`_WirenookSpectral` and `_WirenookSpectralLook`) do not.
   `WirenookRenderers.Apart` lists the ones the last build found, for a
-  check that runs after the marks are gone.
+  check that runs after the marks are gone. Something that is carried
+  for part of the time and left standing for the rest (a lantern) is
+  marked all the same, and its feature has to hide it with the figure
+  while it is carried.
+- **`SpectralLook`** names the looks a spectre has (see
+  `_WirenookSpectralLook` below) and says who chooses. An animation that
+  draws a spectre animates the look beside `_WirenookSpectral`, through
+  the same stand-in. One that leaves it at `SpectralLook.Default` is
+  given the avatar's own look by the build: the number on a
+  **`WirenookSpectralLook`** on the avatar's root, or the hologram when
+  there is none. One that names another keeps it, on any avatar (the
+  vanishing act of `net.wirenook.party-tricks` is always the mist).
 - **`WirenookFreeHead`** on an avatar's root says its humanoid head bone
   carries nothing, and names the bone that carries the head people see.
   The build then sends everything features attach to the head (Modular
@@ -160,9 +177,12 @@ with nothing to atlas.
   build then leaves the others out with their parameters kept.
 - **`WirenookSignals`** names the animator parameters that mean the same
   thing in every package: `WN/Away`; `WN/Unseen`, the invisible switch;
-  and `WN/Hidden`, `WN/Spectral` and `WN/Muted`, which a feature that
+  `WN/Hidden`, `WN/Spectral` and `WN/Muted`, which a feature that
   decides who sees and hears the wearer writes on each viewer's client
-  for itself.
+  for itself; and `WN/Vanished`, which a trick that makes the wearer
+  vanish writes the same way. Nothing but the invisible switch's layer
+  hides the figure, so a build in which a clip writes `WN/Vanished` and
+  no transition reads it stops and says so.
 - **`HandGrip`** fits hand-held props to an avatar from its finger bones.
 - **`HandPoses`** closes a hand round what it holds. A feature marks its
   grip (`WirenookHandGrip`) with when the prop is in the hand (`held`: a
@@ -286,6 +306,22 @@ unchanged. Three properties are added, all resting at nothing:
   most cannot. One thing of the texture is kept: paint that is black
   (below 0.02 in every channel) is a hole and gives no light, so eyes and
   a mouth painted on a mask as holes are still there on its spectre.
+- **`_WirenookSpectralLook`** (a whole number) says which look a spectre
+  has, for a surface `_WirenookSpectral` draws as one. 0 is the hologram
+  above, and the default. 1 is the utilitarian one, for someone who works
+  a scene and is not in it: the figure in dots of stage black, denser
+  where a surface turns away, the dots at its outline in the signature
+  colour, and a thin level mark of that colour round it every 20 cm of
+  height; nothing in it moves. 2 is the mist, for a vanishing by magic: a
+  dust of pale cloud that drifts up through the figure and thins to
+  nothing at its edges, with golden four-pointed motes that rise and
+  twinkle. Half way (an apparition) each is laid over the figure as it
+  is. All three leave pixels out and blend nothing, and in looks 1 and 2
+  the hull an outline is drawn with is left out altogether. A hologram
+  of one thing (`_WirenookHologram`) is always look 0. Android and iOS
+  have none of this: a spectre there is one swapped material.
+  `Assets/Validation/Editor/SpectrePreview.cs` of cass-avatar renders a
+  variant in every look.
 - **`_WirenookHologram`** (a whole number; 0 for none) draws as a spectre
   only the vertices whose second UV set is (-n, -2), n being the number:
   one thing of a mesh that holds several, such as the one a placer has in

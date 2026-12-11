@@ -13,6 +13,7 @@
                         _WirenookPartsSway          ("Parts Sway", Range(0, 1)) = 0
                         _WirenookSignature          ("Signature", Range(0, 1)) = 0
                         _WirenookSpectral           ("Spectral", Range(0, 1)) = 0
+                        _WirenookSpectralLook       ("Spectral Look", Float) = 0
                         _WirenookHologram           ("Hologram", Float) = 0
                         _WirenookAccent             ("Accent", Float) = 0
                         _WirenookAccentGlitch       ("Accent Glitch", Range(0, 1)) = 0

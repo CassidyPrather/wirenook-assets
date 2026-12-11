@@ -48,6 +48,18 @@ namespace Wirenook.Assets.Editor
         public const string Hidden = "WN/Hidden";
 
         /// <summary>
+        /// Above a half while a trick has made the wearer vanish (the
+        /// vanishing act of net.wirenook.party-tricks): nobody else is
+        /// shown their figure, and they see themself as a spectre, which is
+        /// how they know it has worked. The trick writes it from an
+        /// animation, on every client for itself, once its smoke is thick
+        /// enough to hide the change; the invisible switch's layer
+        /// (net.wirenook.adventure-tools) does the hiding, so the trick
+        /// needs that on the avatar. In no expression parameter list.
+        /// </summary>
+        public const string Vanished = "WN/Vanished";
+
+        /// <summary>
         /// How this client draws the avatar's figure: 0 not at all, 1 as it
         /// is, 2 as a spectre, 3 as an apparition (as it is, with the
         /// spectre's light over it). The invisible switch's layer writes it

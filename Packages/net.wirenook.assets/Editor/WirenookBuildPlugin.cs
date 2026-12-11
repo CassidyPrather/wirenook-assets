@@ -65,6 +65,9 @@ namespace Wirenook.Assets.Editor
 
             beforeModularAvatar.Run("Keep the one away feature the avatar chose", context => KeepChosenAfk(context.AvatarRootObject));
 
+            // While everything still hangs under the anchor it was built on.
+            beforeModularAvatar.Run("Mark what stands apart from the figure", context => WirenookRenderers.MarkApart(context.AvatarRootObject));
+
             // After the two above: a feature that has just been left out stands in for nothing.
             beforeModularAvatar.Run("Leave out features another feature replaces", context => RemoveReplaced(context.AvatarRootObject));
 
@@ -120,6 +123,10 @@ namespace Wirenook.Assets.Editor
             {
                 sequence.Run("Share one audio source between features", context =>
                     ShareSounds(context.AvatarRootObject, context.Extension<AnimatorServicesContext>()));
+
+                // While a spectre's look is still one curve on a stand-in.
+                sequence.Run("Draw spectres in the avatar's own look", context =>
+                    SpectralLook.Choose(context.AvatarRootObject, context.Extension<AnimatorServicesContext>()));
 
                 // Before the join: what the body is given here, the join passes on to the props.
                 sequence.Run("Give avatar-wide material animation to every renderer", context =>
@@ -434,6 +441,11 @@ namespace Wirenook.Assets.Editor
         /// The signature colour (<see cref="WirenookSignature.Property"/>)
         /// is also given to the mobile materials that stand in for it, as
         /// the hue shift they have: the same amount, in radians.
+        ///
+        /// A renderer that stands apart from the figure
+        /// (<see cref="WirenookApart"/>) is given them like any other, all
+        /// but the ones that draw the figure as a spectre
+        /// (<see cref="WirenookRenderers.OfTheFigure"/>).
         /// </summary>
         private static void SpreadAvatarMaterials(GameObject avatar, AnimatorServicesContext animators)
         {
@@ -454,8 +466,11 @@ namespace Wirenook.Assets.Editor
                         // "material._Colour.r" animates one part of the property "_Colour".
                         var property = binding.propertyName.Substring(prefix.Length).Split('.')[0];
                         AnimationCurve radians = null;
+                        var ofTheFigure = WirenookRenderers.OfTheFigure.Contains(property);
                         foreach (var renderer in renderers)
                         {
+                            // What draws the figure as a spectre is not for what stands apart from it.
+                            if (ofTheFigure && renderer.GetComponent<WirenookApart>() != null) continue;
                             var rendererPath = animators.ObjectPathRemapper.GetVirtualPathForObject(renderer.gameObject);
                             if (renderer.sharedMaterials.Any(material => material != null && material.HasProperty(property)))
                             {

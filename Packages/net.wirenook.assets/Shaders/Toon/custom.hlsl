@@ -71,6 +71,25 @@
 //   back of a hood, the eyes and mouth painted on a mask), and a spectre's
 //   holes give no light, so a painted face is still a face.
 //
+// _WirenookSpectralLook (a whole number). Which look a spectre has, for a
+//   surface that _WirenookSpectral draws as one. All of them are the same
+//   idea, a figure that is there for a few and seen through, and each rests
+//   on leaving pixels out:
+//     0  the hologram, above: light in bands. The default, and the only one
+//        a hologram of one thing (_WirenookHologram) is ever drawn in.
+//     1  the utilitarian one, for someone who works a scene and is not in
+//        it: the figure in dots of stage black, more of them where a
+//        surface turns away, the dots at its outline in the signature
+//        colour, and a thin level mark of that colour round it every
+//        20 cm of height. Nothing in it moves.
+//     2  the mist, for a vanishing by magic: a dust of pale cloud that
+//        drifts up through the figure and thins to nothing at its edges,
+//        with golden four-pointed motes that rise and twinkle. No bands,
+//        no outline.
+//   Half way (an apparition) each is laid over the figure as it is.
+//   Editor/SpectralLook.cs names them, and says how an avatar or a feature
+//   chooses one.
+//
 // _WirenookHologram (a whole number, 0 for none). Draws one thing of a mesh
 //   that holds many as a spectre, and the rest as they are: a thing someone
 //   is putting down, which only they can see yet. A mesh says which thing
@@ -109,6 +128,7 @@
     float _WirenookPartsSway; \
     float _WirenookSignature; \
     float _WirenookSpectral; \
+    float _WirenookSpectralLook; \
     float _WirenookHologram; \
     float _WirenookAccent; \
     float _WirenookAccentGlitch; \
@@ -129,4 +149,4 @@
 #define BEFORE_OUTPUT \
     wirenookScreen(fd.col.rgb, fd.uv2, fd.uv1); \
     wirenookAccent(fd.col.rgb); \
-    wirenookSpectral(fd.col.rgb, fd.positionWS, fd.N, fd.uv1, fd.uvMain);
+    wirenookSpectral(fd.col.rgb, fd.positionWS, fd.N, fd.origN, fd.uv1, fd.uvMain);
