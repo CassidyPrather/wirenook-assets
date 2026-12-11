@@ -54,5 +54,49 @@ namespace Wirenook.Assets.Tests
             Assert.That(allFirst.y, Is.EqualTo(z1.Imaginary).Within(1e-12));
             Assert.That(allSecond.y, Is.EqualTo(z2.Imaginary).Within(1e-12));
         }
+
+        [Test]
+        public void ThePictureIsTheShadowAlongItsFourthDirection([Values(0.0, 45.0, 110.0)] double turn)
+        {
+            var four = CalabiYauCurve.Four(5, 2, 4, 0.7, -0.6);
+            var axes = CalabiYauCurve.Axes(turn);
+            var point = CalabiYauCurve.Point(5, 2, 4, 0.7, -0.6, turn);
+            Assert.That(CalabiYauCurve.Dot(four, axes[0]), Is.EqualTo(point.x).Within(1e-12));
+            Assert.That(CalabiYauCurve.Dot(four, axes[1]), Is.EqualTo(point.y).Within(1e-12));
+            Assert.That(CalabiYauCurve.Dot(four, axes[2]), Is.EqualTo(point.z).Within(1e-12));
+            for (var a = 0; a < 4; a++)
+                for (var b = 0; b < 4; b++)
+                    Assert.That(CalabiYauCurve.Dot(axes[a], axes[b]), Is.EqualTo(a == b ? 1.0 : 0.0).Within(1e-12));
+        }
+
+        [Test]
+        public void ATurnThroughTheHiddenDirectionIsTheMixingAngleSwept()
+        {
+            // Up towards what is left out, by an angle, is the picture drawn at that much more of a mixing angle.
+            var four = CalabiYauCurve.Four(4, 1, 2, 0.3, 0.8);
+            var axes = CalabiYauCurve.Axes(45.0);
+            foreach (var degrees in new[] { 0.0, 30.0, 90.0, 200.0, 360.0 })
+            {
+                var turned = CalabiYauCurve.Turned(four, axes[3], axes[1], degrees * Math.PI / 180.0);
+                var drawn = CalabiYauCurve.Point(4, 1, 2, 0.3, 0.8, 45.0 + degrees);
+                Assert.That(CalabiYauCurve.Dot(turned, axes[0]), Is.EqualTo(drawn.x).Within(1e-12));
+                Assert.That(CalabiYauCurve.Dot(turned, axes[1]), Is.EqualTo(drawn.y).Within(1e-12));
+                Assert.That(CalabiYauCurve.Dot(turned, axes[2]), Is.EqualTo(drawn.z).Within(1e-12));
+            }
+        }
+
+        [Test]
+        public void ATurnKeepsLengthsAndComesBackRound()
+        {
+            var four = CalabiYauCurve.Four(3, 2, 0, 1.1, 0.4);
+            var from = new[] { 0.5, 0.5, 0.5, 0.5 };
+            var to = new[] { 0.5, -0.5, 0.5, -0.5 };
+            var whole = CalabiYauCurve.Turned(four, from, to, 2.0 * Math.PI);
+            var quarter = CalabiYauCurve.Turned(four, from, to, Math.PI / 2.0);
+            Assert.That(CalabiYauCurve.Dot(quarter, quarter), Is.EqualTo(CalabiYauCurve.Dot(four, four)).Within(1e-12));
+            // What lay along the first direction lies along the second after a quarter turn.
+            Assert.That(CalabiYauCurve.Dot(quarter, to), Is.EqualTo(CalabiYauCurve.Dot(four, from)).Within(1e-12));
+            for (var axis = 0; axis < 4; axis++) Assert.That(whole[axis], Is.EqualTo(four[axis]).Within(1e-12));
+        }
     }
 }

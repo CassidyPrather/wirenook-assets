@@ -200,8 +200,11 @@ and one of n in z2. With n = 4 it is the same slice of a K3 surface, and
 with n = 3 of a torus.
 
 - `CalabiYauCurve` (`Runtime/Core/`, no Unity in it, tested headless) is
-  the arithmetic: the two coordinates of a point of a patch, and the
-  point in three dimensions.
+  the arithmetic: the two coordinates of a point of a patch, the point
+  in three dimensions, and the point in the four it lives in (`Four`),
+  with the picture's four directions (`Axes`: the three it is drawn
+  along and the one it leaves out) and a turn in any plane of the four
+  (`Turned`, `Parts`).
 - `CalabiYau.Shape` is the surface, sized and centred, with one normal
   for each place however many patches meet there, so it shades without
   seams. `CalabiYauOptions` chooses the power, the angle, how finely it
@@ -215,6 +218,28 @@ with n = 3 of a torus.
   triangles with both sides). Put one on a `MeshRenderer` with the
   `wirenook` material, or any that reads the palette, in a world or on a
   prop that stands still.
+
+The picture is one shadow of a surface that lives in four dimensions,
+and turning it round shows that one shadow from every side. Turning the
+surface in a plane that holds the fourth direction changes the shadow
+itself: what was hidden comes into view, and the surface flows through
+itself. `CalabiYau.Moving` is the surface under such a turn
+(`CalabiYauOptions.From` and `To` name the plane, hidden towards up
+unless told otherwise, which is the mixing angle swept; `Plane` takes
+any other). Every point is then at still + cos(angle) ahead +
+sin(angle) aside, so the turn is two blendshapes whose weights follow
+the cosine and the sine, moved up into 0 to 100 (`Weights`, and
+`Curves` for a clip that loops without a seam): exact at every angle,
+with no shader of its own. The normals go the same way, and are exact
+too in a plane of the hidden direction and one the picture is drawn
+along. `CalabiYau.Add` with two shape names puts such a surface in a
+`ShapeMesh` (whose `Sheet` takes blendshapes that move it, `SheetMove`),
+and `CalabiYau.Mesh(options, moving: true)` makes a mesh with them for
+a skinned renderer. With both shapes at no weight the mesh is no
+picture of the surface, so whatever draws it rests at the weights of an
+angle. It is sized in four dimensions, where a turn changes no length,
+so no point comes farther out than `Radius` at any angle. The three
+kept assets stand still and have no shapes.
 
 Both sides are geometry, since the shared material draws one. Nothing
 here is anyone's asset: the surface is computed, and the colours are the

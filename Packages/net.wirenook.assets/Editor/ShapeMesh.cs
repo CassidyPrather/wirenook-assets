@@ -19,11 +19,33 @@ namespace Wirenook.Assets.Editor
     /// and are carried by that bone alone. A run of shapes can be named as
     /// a blendshape: at full weight it is gathered into one point and draws
     /// nothing. That is how a numeral loses a stroke without a bone for
-    /// every stroke.
+    /// every stroke. A sheet can have blendshapes of another kind, which
+    /// take each of its points somewhere of its own (<see cref="SheetMove"/>).
     ///
     /// Faces are drawn from one side. A closed shape is wound to be seen
     /// from outside.
     /// </summary>
+    /// <summary>
+    /// A way a sheet of a <see cref="ShapeMesh"/> moves: a blendshape that,
+    /// at full weight, has taken every point of the sheet somewhere of its
+    /// own, and turned the way the sheet faces there. Several sheets may
+    /// share a name, and a sheet may have several; their moves add up.
+    /// </summary>
+    public sealed class SheetMove
+    {
+        public string Name;
+
+        /// <summary>How far the point at a column and a row has gone at full weight, in the space the sheet is placed in.</summary>
+        public Func<int, int, Vector3> By;
+
+        /// <summary>
+        /// What is added at full weight to the sheet's normal there, in the
+        /// measure the sheet's own normal was given in (which need not be
+        /// of unit length). Left out, the sheet is shaded as it was at rest.
+        /// </summary>
+        public Func<int, int, Vector3> NormalBy;
+    }
+
     public sealed class ShapeMesh
     {
         private readonly Func<string, Vector2> _uv;
@@ -37,6 +59,10 @@ namespace Wirenook.Assets.Editor
         private readonly List<Vector3> _gathered = new List<Vector3>();
         private readonly List<List<int>> _triangles = new List<List<int>> { new List<int>() };
         private readonly List<string> _shapeNames = new List<string>();
+
+        // For each blendshape a sheet moves by: how far each of its vertices goes, and its normal.
+        private readonly Dictionary<int, Dictionary<int, (Vector3 by, Vector3 normalBy)>> _moves =
+            new Dictionary<int, Dictionary<int, (Vector3 by, Vector3 normalBy)>>();
 
         private int _bone = -1;
         private int _submesh;
@@ -168,15 +194,42 @@ namespace Wirenook.Assets.Editor
         /// </summary>
         /// <param name="at">The point at a column (0 to <paramref name="columns"/>) and a row (0 to <paramref name="rows"/>).</param>
         /// <param name="normal">Which way the sheet faces there, on the side drawn first.</param>
-        public ShapeMesh Sheet(int columns, int rows, Func<int, int, Vector3> at, Func<int, int, Vector3> normal, bool bothSides = true)
+        /// <param name="moves">Blendshapes that move it. Which side of a face is drawn is settled as the sheet rests.</param>
+        public ShapeMesh Sheet(int columns, int rows, Func<int, int, Vector3> at, Func<int, int, Vector3> normal, bool bothSides = true,
+            params SheetMove[] moves)
         {
             if (columns < 1 || rows < 1) throw new ArgumentException("A sheet is at least one face each way.");
+            var shapes = new List<Dictionary<int, (Vector3 by, Vector3 normalBy)>>();
+            foreach (var move in moves)
+            {
+                var shape = _shapeNames.IndexOf(move.Name);
+                if (shape < 0)
+                {
+                    _shapeNames.Add(move.Name);
+                    shape = _shapeNames.Count - 1;
+                }
+
+                if (!_moves.TryGetValue(shape, out var moved)) _moves[shape] = moved = new Dictionary<int, (Vector3 by, Vector3 normalBy)>();
+                shapes.Add(moved);
+            }
+
             for (var side = 0; side < (bothSides ? 2 : 1); side++)
             {
                 var first = _positions.Count;
                 for (var row = 0; row <= rows; row++)
                 for (var column = 0; column <= columns; column++)
-                    Vertex(at(column, row), side == 0 ? normal(column, row) : -normal(column, row));
+                {
+                    var facing = side == 0 ? normal(column, row) : -normal(column, row);
+                    var vertex = Vertex(at(column, row), facing);
+                    // The normal is kept at unit length, so what is added to it is measured against the length it came with.
+                    var length = Mathf.Max(_place.MultiplyVector(facing).magnitude, 1e-12f);
+                    for (var move = 0; move < moves.Length; move++)
+                    {
+                        var turned = moves[move].NormalBy != null ? moves[move].NormalBy(column, row) : Vector3.zero;
+                        shapes[move][vertex] = (_place.MultiplyVector(moves[move].By(column, row)),
+                            _place.MultiplyVector(side == 0 ? turned : -turned) / length);
+                    }
+                }
 
                 int Index(int column, int row) => first + row * (columns + 1) + column;
                 for (var row = 0; row < rows; row++)
@@ -503,7 +556,22 @@ namespace Wirenook.Assets.Editor
                 for (var vertex = 0; vertex < count; vertex++)
                     if (_shapes[vertex] == shape)
                         deltas[vertex] = gathered[vertex] - positions[vertex];
-                mesh.AddBlendShapeFrame(_shapeNames[shape], 100f, deltas, null, null);
+
+                Vector3[] turned = null;
+                if (_moves.TryGetValue(shape, out var moved))
+                {
+                    turned = new Vector3[count];
+                    foreach (var entry in moved)
+                    {
+                        var place = toMesh * _bones[_owners[entry.Key]].localToWorldMatrix;
+                        deltas[entry.Key] += place.MultiplyVector(entry.Value.by);
+                        // As the normal itself was brought to unit length above.
+                        var length = Mathf.Max(place.MultiplyVector(_normals[entry.Key]).magnitude, 1e-12f);
+                        turned[entry.Key] = place.MultiplyVector(entry.Value.normalBy) / length;
+                    }
+                }
+
+                mesh.AddBlendShapeFrame(_shapeNames[shape], 100f, deltas, turned, null);
             }
 
             mesh.RecalculateBounds();
