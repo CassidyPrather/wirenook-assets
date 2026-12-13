@@ -52,6 +52,10 @@ namespace Wirenook.Coherence.Editor
                 SavePrefab(machine.Key, mesh, machine.Key == "rip" || machine.Key == "seep" ? rip : kit);
             }
 
+            Material lacquer = Make("coherence-manifold", "Wirenook/Coherence/Manifold");
+            foreach (int degree in new[] { 3, 4, 5 })
+                SavePrefab("manifold-" + degree, Manifold.Save($"{Root}/Meshes/manifold-{degree}.asset", degree, 14 - degree, 16 - degree), lacquer);
+
             AssetDatabase.SaveAssets();
             return $"coherence kit: {Machines.Count} machines, {triangles} triangles";
         }

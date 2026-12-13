@@ -74,6 +74,7 @@ the last two share one material.
 | `concordometer` | Dial on a post, read from -Z | 1.3 m tall |
 | `line`, `line-bend`, `line-end` | Two metres along Z; a quarter turn from +Z to +X, a metre each way; a cap | 0.12 m thick |
 | `seep` | What grows under a leak (`Rip` material) | 0.75 m tall |
+| `manifold-3`, `manifold-4`, `manifold-5` | What turns up when coherence is low: a Calabi–Yau manifold, turning (`Manifold` material) | 1 m across |
 | `rip` | A tear, seen from both sides (`Rip` material) | 2 m tall |
 
 ## Making it fail
@@ -118,6 +119,21 @@ taken from elsewhere on the screen, in columns that are one pixel stretched
 downwards, and with the colours apart. On a desktop it reads the screen back
 (a `GrabPass`, one however many Rips there are). A phone cannot, and draws the
 same shapes in colours of its own.
+
+### The manifolds
+
+`Manifold.cginc` turns the surface z1^n + z2^n = 1 in the four real dimensions it lives in, and
+drops the fourth. The mesh holds all four: the real parts of z1 and z2 in the position's x and z,
+the imaginary parts in the second texture coordinate. Nothing is bent, so it needs no blendshapes
+and no animation; `_Rate` and `_Second` are how fast it turns in two planes that hold the fourth
+dimension. `ManifoldCorner` works out the normal as well, exactly, from where a corner is.
+
+`ManifoldGloss` is the finish: glass, a film and lacquer, with a studio's lamps reflected in it. The
+film runs between two colours you give it (`_Warm`, `_Cool`), so it stays in a palette. It
+reflects the reflection probe, or whatever you define `MANIFOLD_SKY(d)` as before including it.
+
+To have one on an avatar, where the mesh has to be skinned and the shader has to be one that
+Quest allows, use the blendshapes of `net.wirenook.assets` (`CalabiYau.Moving`) instead.
 
 ## Making more
 
