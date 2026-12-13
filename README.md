@@ -9,6 +9,11 @@ Package: `net.wirenook.assets`. Needs the VRChat Avatars SDK 3.10.6 or
 newer, [Modular Avatar](https://modular-avatar.nadena.dev/) and
 [lilToon](https://lilxyzw.github.io/lilToon/).
 
+A second package lives here too, and needs neither the SDK nor the first:
+[`net.wirenook.coherence`](Packages/net.wirenook.coherence/README.md), machines
+and shaders for a place whose agreement with itself is plumbed in, and what it
+looks like when that fails.
+
 ## Why one shared set
 
 VRChat ranks avatars on material slots, meshes and texture memory. Props

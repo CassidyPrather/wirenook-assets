@@ -1,0 +1,7 @@
+{
+    "name": "Wirenook.Coherence.Editor",
+    "rootNamespace": "Wirenook.Coherence.Editor",
+    "references": [],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}
